@@ -250,6 +250,12 @@ async function load(...keys) {
   }));
 }
 const invalidate = (...k) => k.forEach(x => { S.data[x] = null; });
+const DEF_CATS = ['تأسيس', 'شحن', 'نقل', 'اكرامية', 'مرتبات'];
+function expCats() {   // بنود المصروفات: القائمة المحفوظة في الإعدادات؛ وإن لم تُحفظ فالافتراضية + المستخدمة سابقاً
+  let saved = null; try { saved = JSON.parse((Object.fromEntries((S.data.app_settings || []).map(r => [r.key, r.value])).expense_cats) || 'null'); } catch (e) {}
+  if (Array.isArray(saved)) return saved.filter(Boolean);
+  return [...new Set([...(S.data.expenses || []).map(x => x.category), ...DEF_CATS])].filter(Boolean);
+}
 const settings = () => Object.fromEntries((S.data.app_settings || []).map(r => [r.key, r.value]));
 const byId = (arr) => new Map(arr.map(x => [x.id, x]));
 const isAdmin = () => me && me.role === 'admin';
@@ -450,7 +456,7 @@ async function createPending(sale) {
 function formHtml(ent, row, idp) {
   if (ent === 'sales') return salesForm(row, idp);
   const e = ENT[ent], st = settings();
-  const CATS = [...new Set([...(S.data.expenses || []).map(x => x.category), 'تأسيس', 'شحن', 'نقل', 'اكرامية', 'مرتبات'])].filter(Boolean);
+  const CATS = expCats();
   return e.fields.map(([k, l, t]) => {
     const v = row ? row[k] : null; const id = `${idp}_${k}`;
     let inp;
@@ -1159,6 +1165,7 @@ async function pageSettings() {
    <div><label class="l">اللوجو</label><div style="display:flex;gap:10px;align-items:center"><img id="logoPrev" src="${esc(st.logo || '')}" style="height:48px;max-width:120px;object-fit:contain;${st.logo ? '' : 'display:none'}"><input type="file" id="logoF" accept="image/*"><button class="btn gh sm" id="logoX">إزالة</button></div></div>
    <div><label class="l">صورة الطابع / الختم (اختياري)</label><div style="display:flex;gap:10px;align-items:center"><img id="stampPrev" src="${esc(st.stamp_img || '')}" style="height:48px;max-width:120px;object-fit:contain;${st.stamp_img ? '' : 'display:none'}"><input type="file" id="stampF" accept="image/*"><button class="btn gh sm" id="stampX">إزالة</button></div></div>
    <div><label class="l">نص الطابع (يظهر إن لم تُرفع صورة)</label><input id="s_stxt" value="${esc(st.stamp_text || '')}" placeholder="مثال: مكتبة فيرست — الإدارة"></div><div><label class="l">نص التذييل (عنوان / هاتف ...)</label><textarea id="s_foot" rows="2">${esc(st.footer_text || '')}</textarea></div></div><div class="sp"></div><button class="btn" id="sId">💾 حفظ الهوية</button> <span class="mut" style="font-size:12px">الطابع والتذييل يظهران أسفل كل صفحة مطبوعة (ويمكن إيقافهما من نافذة الطباعة).</span></div>
+   <div class="card"><h3>🧾 بنود المصروفات</h3><p class="mut">هذه هي البنود التي تظهر كاقتراحات عند تسجيل مصروف. عدّل الاسم أو احذف أو أضف، ثم اضغط «حفظ البنود». تعديل اسم بند يُحدّث المصروفات القديمة التي تحمله.</p><div id="catbox"></div><div class="row" style="margin-top:8px"><div><input id="catnew" placeholder="بند جديد..."></div><div class="fit"><button class="btn gh" id="catadd">➕ إضافة</button> <button class="btn" id="catsave">💾 حفظ البنود</button></div></div></div>
    <div class="card"><h3>📥 استيراد من Excel</h3><p class="mut">لاستيراد مبيعات/دفعات/مرتجعات/أسماء من ملف Excel افتح صفحة <a href="#/import" style="color:var(--ac)">استيراد Excel</a>.</p></div>
    <div class="card"><h3>📥 استيراد بيانات Excel الأصلي (ملفات CSV من سكربت التصدير)</h3><p class="mut">اختر ملفات CSV الناتجة عن سكربت التصدير دفعة واحدة (customers, publishers, sales, purchases, expenses, treasury_months, pending_items, customer_returns, publisher_returns). الحالي في قاعدة البيانات: ${S.data.sales.length} فاتورة.</p><input type="file" id="imf" accept=".csv" multiple><div class="sp"></div><button class="btn" id="imGo">بدء الاستيراد</button><pre id="imlog" class="mut" style="white-space:pre-wrap"></pre></div>
    <div class="card"><h3>سجل التدقيق (آخر 100 عملية)</h3><button class="btn gh" id="au">عرض</button><div id="aubox"></div></div>`;
@@ -1166,6 +1173,18 @@ async function pageSettings() {
     $('#dSample').onclick = () => { if (!sb.__sample()) return toast('توجد بيانات بالفعل — امسحها أولاً', 1); Object.keys(TABLES).forEach(invalidate); toast('تم تحميل البيانات التجريبية ✔'); pageSettings(); };
     $('#dWipe').onclick = () => { if (!confirm('مسح كل بيانات الوضع التجريبي؟')) return; sb.__wipe(); Object.keys(TABLES).forEach(invalidate); toast('تم المسح'); pageSettings(); }; }
   $('#sS').onclick = async () => { const rows = [{ key: 'current_term', value: $('#s1').value }, { key: 'credit_alert_ratio', value: String(num($('#s2').value) || 0.9) }, { key: 'credit_alert_basis', value: $('#s3').value }]; const { error } = await sb.from('app_settings').upsert(rows); if (error) return toast(error.message, 1); invalidate('app_settings'); toast('تم الحفظ ✔'); };
+  { let cats = expCats().map(n => ({ orig: n, name: n }));
+    const drawCats = () => { const cnt = {}; (S.data.expenses || []).forEach(x => cnt[x.category] = (cnt[x.category] || 0) + 1);
+      $('#catbox').innerHTML = cats.length ? cats.map((c, i) => `<div class="row" style="align-items:center;margin-bottom:6px"><div><input data-ci="${i}" value="${esc(c.name)}"></div><div class="fit"><span class="mut num" style="margin-inline-end:8px">${c.orig && cnt[c.orig] ? cnt[c.orig] + ' مصروف' : ''}</span><button class="btn gh sm" data-cd="${i}">🗑️</button></div></div>`).join('') : '<div class="mut">لا توجد بنود. أضف بنداً.</div>';
+      $$('[data-ci]').forEach(inp => inp.oninput = () => { cats[+inp.dataset.ci].name = inp.value; });
+      $$('[data-cd]').forEach(b => b.onclick = () => { cats.splice(+b.dataset.cd, 1); drawCats(); }); };
+    const addCat = () => { const v = $('#catnew').value.trim(); if (!v) return; if (cats.some(c => norm(c.name) === norm(v))) return toast('البند موجود بالفعل', 1); cats.push({ orig: '', name: v }); $('#catnew').value = ''; drawCats(); };
+    $('#catadd').onclick = addCat; $('#catnew').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addCat(); } };
+    $('#catsave').onclick = async () => { const names = cats.map(c => c.name.trim()).filter(Boolean); if (new Set(names.map(norm)).size !== names.length) return toast('يوجد بند مكرر', 1);
+      for (const c of cats) { const n = c.name.trim(); if (c.orig && n && n !== c.orig) { const { error } = await sb.from('expenses').update({ category: n }).eq('category', c.orig); if (error) return toast(error.message, 1); } }
+      const { error } = await sb.from('app_settings').upsert([{ key: 'expense_cats', value: JSON.stringify(names) }]); if (error) return toast(error.message, 1);
+      invalidate('app_settings', 'expenses'); await load('app_settings', 'expenses'); cats = expCats().map(n => ({ orig: n, name: n })); drawCats(); toast('تم حفظ بنود المصروفات ✔'); };
+    drawCats(); }
   $('#bk').onclick = async () => { const all = {}; for (const t of Object.keys(TABLES)) { invalidate(t); await load(t); all[t] = S.data[t]; } dl('backup-' + today() + '.json', JSON.stringify(all), 'application/json'); };
   $('#au').onclick = async () => { const { data, error } = await sb.from('audit_log').select('*').order('id', { ascending: false }).limit(100); if (error) return toast(error.message, 1); $('#aubox').innerHTML = `<div class="tw"><table><thead><tr><th>الوقت</th><th>الجدول</th><th>العملية</th><th>رقم</th></tr></thead><tbody>${data.map(a => `<tr><td class="num">${new Date(a.at).toLocaleString('en-GB')}</td><td>${esc(a.table_name)}</td><td>${esc(a.action)}</td><td>${esc(a.row_id)}</td></tr>`).join('')}</tbody></table></div>`; };
   $('#imGo').onclick = () => runImport($('#imf').files);
@@ -1542,6 +1561,10 @@ function welcomeScreen() {
    <button class="btn gh" id="wCloud" style="width:100%;padding:14px">☁️ الاتصال بـ Supabase (التشغيل السحابي)</button></div></div>`;
   $('#wDemo').onclick = () => { lsSet('mode', 'demo'); location.reload(); };
   $('#wCloud').onclick = setupScreen;
+}
+function setupScreen() {
+  $('#app').innerHTML = `<div class="center"><div class="box"><div class="logo">⚙️</div><h1>إعداد الاتصال</h1><p>أدخل بيانات مشروع Supabase (Project Settings ▸ API)</p><label class="l">Project URL</label><input id="u" dir="ltr" placeholder="https://xxxx.supabase.co"><div class="sp"></div><label class="l">anon public key</label><input id="k" dir="ltr"><div class="sp"></div><button class="btn" id="go" style="width:100%">حفظ ومتابعة</button></div></div>`;
+  $('#go').onclick = () => { const u = $('#u').value.trim(), k = $('#k').value.trim(); if (!/^https:\/\/.+/.test(u) || k.length < 20) return toast('بيانات غير صحيحة', 1); lsSet('sb_url', u); lsSet('sb_key', k); location.reload(); };
 }
 function loginScreen() {
   $('#app').innerHTML = `<div class="center"><form class="box" id="lf"><img src="logo.PNG" alt="لوجو المكتبة" style="height:64px;max-width:100%;object-fit:contain;margin-bottom:12px"><h1>First-Bookshop</h1><p>سجّل الدخول للمتابعة</p><label class="l">البريد الإلكتروني</label><input id="em" type="email" dir="ltr" autocomplete="username" required><div class="sp"></div><label class="l">كلمة المرور</label><input id="pw" type="password" dir="ltr" autocomplete="current-password" required><div class="sp"></div><button class="btn" id="lb" style="width:100%">دخول</button></form></div>`;
