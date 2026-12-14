@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="soft">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#3f7f9e"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>First-Bookshop</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -334,7 +334,7 @@ function parseCsv(text) {
 /* ============================ الحالة ============================ */
 let sb = null, me = null;      // me = { id, email, role, full_name, active }
 const S = { data: {}, loading: {} };
-const TABLES = { customers: 'name', publishers: 'name', sales: 'id', purchases: 'id', expenses: 'id', customer_returns: 'id', publisher_returns: 'id', treasury_months: 'month', pending_items: 'id', adjustments: 'id', installments: 'id', app_settings: 'key' };
+const TABLES = { customers: 'name', publishers: 'name', sales: 'id', purchases: 'id', expenses: 'id', customer_returns: 'id', publisher_returns: 'id', treasury_months: 'month', pending_items: 'id', adjustments: 'id', installments: 'id', pub_schedule: 'id', app_settings: 'key' };
 async function fetchAll(table) {
   let out = [], from = 0;
   for (;;) {
@@ -673,13 +673,29 @@ function editModal(ent, row, done) {
 /* ============================ الطباعة (نافذة تحديد المحتوى والفترة) ============================ */
 const APPCSS = () => (document.querySelector('style') || {}).textContent || '';
 const PRINTCSS = `body{background:#fff!important;color:#000!important;height:auto}.tw{max-height:none!important;overflow:visible!important;border:0!important}table{font-size:inherit}th{position:static!important;background:#eee!important;border:1px solid #888!important;color:#000}td{white-space:normal!important;border:1px solid #999!important}tfoot td{position:static!important;background:#fde68a!important;color:#000!important;font-weight:900!important;border:2px solid #000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}tbody tr:hover{background:none}thead{display:table-header-group}table th,table td{text-align:center!important}.lay{width:100%;border-collapse:collapse}.lay>tbody>tr>td,.lay>tfoot>tr>td{border:0!important;padding:0!important}.lay>tfoot{display:table-footer-group}th{white-space:normal!important}.pf{margin-top:6mm;min-height:20mm;display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #777;padding-top:2mm;font-size:11px;color:#222}.pf .pfl{flex:1;white-space:pre-line}.pf img{max-height:20mm;max-width:50mm;object-fit:contain}.stp{border:2px solid #1d3fb8;color:#1d3fb8;border-radius:10px;padding:3px 14px;font-weight:800;transform:rotate(-4deg);text-align:center;font-size:12px}.ph img{height:54px;max-width:120px;object-fit:contain}tr{page-break-inside:avoid}.card{box-shadow:none!important;break-inside:avoid;border:1px solid #bbb!important}.kpi{box-shadow:none!important;border:1px solid #bbb!important}.ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}.pt{font-size:1.5em;font-weight:800}.pm{font-size:.85em;color:#444}.sm2{font-size:.85em;margin:2px 0}body{font-weight:600}table{font-size:1.06em}td{font-weight:700!important;color:#000!important;border:1px solid #000!important;padding:5px 6px!important}th{font-weight:800!important;color:#000!important;border:1px solid #000!important;background:#d9d9d9!important;padding:6px!important}td.n,.num{font-weight:800!important}tfoot td{font-weight:900!important;background:#fde68a!important;color:#000!important}.pt{font-weight:800}`;
+
+const PAGINATE_JS = `(function(){var MM=96/25.4;window.__pg=(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){try{run()}catch(e){console.warn(e)}});
+function run(){var t=document.querySelector('table.rp');if(!t||!t.tBodies[0])return;var land=document.documentElement.getAttribute('data-or')==='landscape',PH=((land?210:297)-24)*MM;
+var grand=t.querySelector('tr.grand'),rows=[].slice.call(t.tBodies[0].rows).filter(function(r){return r!==grand});if(rows.length<2||!grand)return;
+var sums=(t.getAttribute('data-sum')||'').split(',').filter(Boolean).map(Number);if(!sums.length)return;
+var lay=document.querySelector('table.lay'),ft=lay&&lay.tFoot,footH=ft?ft.getBoundingClientRect().height:0,headH=t.getBoundingClientRect().top+window.pageYOffset,theadH=t.tHead?t.tHead.getBoundingClientRect().height:0;
+var gH=grand.getBoundingClientRect().height,subH=gH,h=rows.map(function(r){return r.getBoundingClientRect().height}),pad=Math.max(14,PH*.07);
+var capFirst=PH-footH-headH-theadH-pad,capNext=PH-footH-theadH-pad;if(capFirst<subH+gH+40||capNext<subH+gH+40)return;
+var ch=[],cur=[],used=0,cap=capFirst;
+rows.forEach(function(r,i){if(cur.length&&used+h[i]+subH>cap){ch.push({r:cur,u:used,cap:cap});cur=[];used=0;cap=capNext}cur.push(r);used+=h[i]});ch.push({r:cur,u:used,cap:cap});
+var L=ch[ch.length-1];if(L.u+gH+(ch.length>1?subH:0)>L.cap+(ch.length>1?0:subH)&&L.r.length>1){var mv=L.r.pop();L.u-=h[rows.indexOf(mv)];ch.push({r:[mv],u:h[rows.indexOf(mv)],cap:capNext})}
+if(ch.length<2)return;var n=ch.length,fm=function(x){return x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})};
+ch.forEach(function(c,k){var last=c.r[c.r.length-1],tr=document.createElement('tr');tr.className='sub';var cells=grand.cells.length,lab=false;
+for(var j=0;j<cells;j++){var td=document.createElement('td');if(sums.indexOf(j)>=0){var s=0;c.r.forEach(function(r){var v=parseFloat(r.cells[j]&&r.cells[j].getAttribute('data-v'));if(!isNaN(v))s+=v});td.className='n';td.textContent=fm(Math.round(s*100)/100)}else if(!lab){td.textContent='إجمالي الصفحة '+(k+1)+' من '+n;lab=true}tr.appendChild(td)}
+last.parentNode.insertBefore(tr,last.nextSibling);if(k>0)c.r[0].style.breakBefore='page'});
+for(var q=0;q<grand.cells.length;q++){if(sums.indexOf(q)<0&&grand.cells[q].textContent.trim()){grand.cells[q].textContent='الإجمالي الكلي (كل الصفحات)';break}}}})();`;
 function printHtml(inner, o) {
-  const html = `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(o.title)}</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><style>${APPCSS()}${PRINTCSS}@page{size:A4 ${o.orientation || 'portrait'};margin:12mm}</style></head><body style="font-size:${o.font || 12}px;padding:0"><table class="lay"><tbody><tr><td>${inner}</td></tr></tbody>${o.stamp === false ? '' : `<tfoot><tr><td>${pFoot(o)}</td></tr></tfoot>`}</table></body></html>`;
+  const html = `<!doctype html><html dir="rtl" lang="ar" data-or="${o.orientation || 'portrait'}"><head><meta charset="utf-8"><title>${esc(o.title)}</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><style>${APPCSS()}${PRINTCSS}@page{size:A4 ${o.orientation || 'portrait'};margin:12mm}@media screen{body{width:${o.orientation === 'landscape' ? 273 : 186}mm}}.grand td{position:static!important;background:#fde68a!important;color:#000!important;font-weight:900!important;border:2px solid #000!important}.sub td{background:#e5e7eb!important;color:#000!important;font-weight:800!important;border:1px solid #555!important;border-top:2px solid #000!important}</style></head><body style="font-size:${o.font || 12}px;padding:0"><table class="lay"><tbody><tr><td>${inner}</td></tr></tbody>${o.stamp === false ? '' : `<tfoot><tr><td>${pFoot(o)}</td></tr></tfoot>`}</table><script>${PAGINATE_JS}</scr` + `ipt></body></html>`;
   if (window.__printHook) { window.__printHook(html); return; }
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:-9999px;bottom:0;width:1px;height:1px;border:0';
   document.body.appendChild(f); const d = f.contentDocument; d.open(); d.write(html); d.close();
   const go = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('تعذّرت الطباعة', 1); } setTimeout(() => f.remove(), 3000); };
-  ((d.fonts && d.fonts.ready) ? d.fonts.ready : Promise.resolve()).then(() => setTimeout(go, 250));
+  (d.defaultView.__pg || ((d.fonts && d.fonts.ready) ? d.fonts.ready : Promise.resolve())).then(() => setTimeout(go, 250));
 }
 const brand = () => { const st = settings(); return { name: st.store_name || 'First - Bookstore', logo: st.logo || '', foot: st.footer_text || '', stampImg: st.stamp_img || '', stampTxt: st.stamp_text || st.store_name || 'First - Bookstore' }; };
 const pHead = (title, lines, o) => { const b = brand(); return `<div class="ph"><div style="display:flex;gap:12px;align-items:center">${o.logo !== false && b.logo ? `<img src="${b.logo}" alt="">` : ''}<div><div class="pt">${esc(title)}</div>${lines.map(l => `<div class="sm2">${esc(l)}</div>`).join('')}</div></div><div class="pm" style="text-align:left">${esc(b.name)}${o.meta ? `<br>طُبع: ${new Date().toLocaleString('en-GB')}<br>بواسطة: ${esc(me.full_name || me.email)}` : ''}</div></div>`; };
@@ -694,7 +710,8 @@ function doPrint(cfg, o) {
     const cell = (c, v) => c.t === 'm' ? (v === '' || v == null ? '' : fmt(v)) : c.t === 'p' ? pct(v) : esc(v == null ? '' : v);
     const tot = o.totals ? (out.total || Object.fromEntries(cfg.cols.filter(c => c.sum).map(c => [c.k, sum(out.rows, r => r[c.k])]))) : null;
     const lines = []; if (o.from || o.to) lines.push(`الفترة: من ${o.from || '—'} إلى ${o.to || '—'}`); if (o.i1 || o.i2) lines.push(`الفواتير: من رقم ${o.i1 || '—'} إلى رقم ${o.i2 || '—'}`); if (o.term) lines.push('الترم: ' + o.term); if (o.pm) lines.push('طريقة الدفع: ' + o.pm); if (o.ref) lines.push((f.ref ? f.ref.label : '') + ': ' + o.ref); lines.push('عدد السجلات: ' + out.rows.length);
-    const body = `<table><thead><tr>${o.numbering ? '<th>#</th>' : ''}${cols.map(c => `<th class="${c.t === 'm' || c.t === 'p' ? 'n' : ''}">${esc(c.l)}</th>`).join('')}</tr></thead><tbody>${out.rows.map((r, i) => `<tr>${o.numbering ? `<td>${i + 1}</td>` : ''}${cols.map(c => `<td class="${c.t === 'm' || c.t === 'p' ? 'n' : ''}">${cell(c, r[c.k])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 1}" style="text-align:center">لا توجد بيانات في هذه الفترة</td></tr>`}</tbody>${tot ? `<tfoot><tr>${o.numbering ? '<td></td>' : ''}${cols.map((c, i) => `<td class="${c.t === 'm' || c.t === 'p' ? 'n' : ''}">${i === 0 && !(c.k in tot) ? 'الإجمالي' : (c.k in tot ? cell(c, tot[c.k]) : '')}</td>`).join('')}</tr></tfoot>` : ''}</table>`;
+    const sumIdx = cols.map((c, i) => c.sum && c.t === 'm' ? i + (o.numbering ? 1 : 0) : -1).filter(i => i >= 0).join(',');
+    const body = `<table class="rp" data-sum="${sumIdx}"><thead><tr>${o.numbering ? '<th>#</th>' : ''}${cols.map(c => `<th class="${c.t === 'm' || c.t === 'p' ? 'n' : ''}">${esc(c.l)}</th>`).join('')}</tr></thead><tbody>${out.rows.map((r, i) => `<tr>${o.numbering ? `<td>${i + 1}</td>` : ''}${cols.map(c => `<td class="${c.t === 'm' || c.t === 'p' ? 'n' : ''}"${c.sum && c.t === 'm' ? ` data-v="${num(r[c.k])}"` : ''}>${cell(c, r[c.k])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 1}" style="text-align:center">لا توجد بيانات في هذه الفترة</td></tr>`}${tot ? `<tr class="grand">${o.numbering ? '<td></td>' : ''}${cols.map((c, i) => `<td class="${c.t === 'm' || c.t === 'p' ? 'n' : ''}">${i === 0 && !(c.k in tot) ? 'الإجمالي' : (c.k in tot ? cell(c, tot[c.k]) : '')}</td>`).join('')}</tr>` : ''}</tbody></table>`;
   printHtml(pHead(o.title, lines, o) + body, o);
 }
 function printDialog(cfg, def = {}) {
@@ -705,6 +722,7 @@ function printDialog(cfg, def = {}) {
   m.innerHTML = `<div class="m" style="max-width:720px"><h3>🖨️ إعدادات الطباعة — ${esc(cfg.title)}</h3>
    <div class="grid g2"><div style="grid-column:1/-1"><label class="l">عنوان التقرير</label><input id="pt" value="${esc(cfg.title)}"></div>
    ${f.date ? `<div><label class="l">من تاريخ</label><input type="date" id="pfrom" value="${esc(def.from || '')}"></div><div><label class="l">إلى تاريخ</label><input type="date" id="pto" value="${esc(def.to || '')}"></div>` : ''}
+   ${f.month ? `<div style="grid-column:1/-1"><label class="l">أو شهر كامل</label><input type="month" id="pmonth"></div>` : ''}
    ${f.invoice ? `<div><label class="l">من رقم فاتورة</label><input class="num" id="pi1" inputmode="numeric" value="${esc(def.i1 || '')}" placeholder="مثال: 100"></div><div><label class="l">إلى رقم فاتورة</label><input class="num" id="pi2" inputmode="numeric" value="${esc(def.i2 || '')}" placeholder="مثال: 250"></div>` : ''}
    ${f.term ? `<div><label class="l">الترم</label><select id="pterm"><option value="">الكل</option>${TERMS.map(t => `<option ${def.term === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>` : ''}
    ${f.ref ? `<div><label class="l">${esc(f.ref.label)}</label><input id="pref" list="pref_dl" value="${esc(def.ref || '')}" placeholder="الكل"><datalist id="pref_dl">${f.ref.list.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist></div>` : ''}
@@ -724,6 +742,7 @@ function printDialog(cfg, def = {}) {
   const cnt = () => { try { $('#pcnt', m).textContent = 'عدد السجلات التي ستُطبع: ' + cfg.build(read()).rows.length; } catch (e) { $('#pcnt', m).textContent = ''; } };
   if (f.order) $('#pord', m).value = def.order || sv.order || 'asc'; if (f.by) $('#pby', m).value = def.by != null ? def.by : (sv.by || '');
   const keep = () => { const o = read(); prefSet('print_' + cfg.key, { cols: o.cols, totals: o.totals, numbering: o.numbering, meta: o.meta, stamp: o.stamp, logo: o.logo, orientation: o.orientation, font: o.font, order: o.order, by: o.by }); };
+  const pmo = $('#pmonth', m); if (pmo) pmo.onchange = () => { const v = pmo.value; if (!/^\d{4}-\d{2}$/.test(v)) return; const [yy, mm] = v.split('-').map(Number); $('#pfrom', m).value = v + '-01'; $('#pto', m).value = v + '-' + String(new Date(yy, mm, 0).getDate()).padStart(2, '0'); cnt(); };
   m.addEventListener('input', cnt); m.addEventListener('change', cnt); m.addEventListener('change', keep); cnt();
   $('#pcl', m).onclick = () => m.remove();
   $('#pgo', m).onclick = () => {
@@ -884,6 +903,50 @@ const adjRepCfg = isC => { const kind = isC ? 'c' : 'p', refT = isC ? 'customers
 const expCatCfg = () => ({ key: 'expcat', title: 'المصروفات حسب البند', filters: { date: true, pm: true },
   cols: [{ k: 'cat', l: 'البند', t: 't' }, { k: 'count', l: 'العدد', t: 't', sum: true }, { k: 'total', l: 'الإجمالي', t: 'm', sum: true }, { k: 'نقدى', l: 'نقدى', t: 'm', sum: true }, { k: 'بنك', l: 'بنك', t: 'm', sum: true }, { k: 'بريد', l: 'بريد', t: 'm', sum: true }],
   build(o) { const m = new Map(); (S.data.expenses || []).filter(r => dOk(r.expense_date, o) && (!o.pm || (r.pay_method || 'نقدى') === o.pm)).forEach(r => { const c = r.category || 'أخرى', a = m.get(c) || { cat: c, count: 0, total: 0, 'نقدى': 0, 'بنك': 0, 'بريد': 0 }; a.count++; a.total += num(r.amount); a[PMS.includes(r.pay_method) ? r.pay_method : 'نقدى'] += num(r.amount); m.set(c, a); }); return { rows: [...m.values()].sort((a, b) => b.total - a.total) }; } });
+
+/* ===== اليومية: نفس معادلات الخزنة (وارد = مبيعات + تحصيل | منصرف = مصروفات + عمولة + مبيعات آجل + دفعات ناشرين + مشتريات نقدى) ===== */
+function dailyMoves() {
+  const mv = [], nm = (t, id) => ((S.data[t] || []).find(x => x.id === id) || {}).name || '', pmOf = r => PMS.includes(r.pay_method) ? r.pay_method : 'نقدى';
+  (S.data.sales || []).forEach(r => { const b = { d: r.sale_date, src: 0, id: r.id, name: nm('customers', r.customer_id), ref: r.invoice_no || '', pm: pmOf(r), period: r.period };
+    if (num(r.invoice_value)) mv.push({ ...b, kind: 'مبيعات', sales: num(r.invoice_value) });
+    if (num(r.payments)) mv.push({ ...b, kind: 'تحصيل من عميل', collect: num(r.payments) });
+    if (num(r.commission)) mv.push({ ...b, kind: 'عمولة', comm: num(r.commission) });
+    if (num(r.credit)) mv.push({ ...b, kind: 'مبيعات آجل (تُخصم)', credit: num(r.credit) }); });
+  (S.data.purchases || []).forEach(r => { const b = { d: r.purchase_date, src: 1, id: r.id, name: nm('publishers', r.publisher_id), ref: '', pm: pmOf(r), period: r.period };
+    if (num(r.cash_purchases)) mv.push({ ...b, kind: 'مشتريات نقدى', cashP: num(r.cash_purchases) });
+    if (num(r.payments)) mv.push({ ...b, kind: 'دفعة لناشر', pubPay: num(r.payments) }); });
+  (S.data.expenses || []).forEach(r => mv.push({ d: r.expense_date, src: 2, id: r.id, kind: 'مصروف', name: r.category || '', ref: r.description || '', pm: pmOf(r), exp: num(r.amount), period: r.period }));
+  mv.forEach(x => { x.win = (x.sales || 0) + (x.collect || 0); x.wout = (x.comm || 0) + (x.credit || 0) + (x.exp || 0) + (x.pubPay || 0) + (x.cashP || 0); });
+  return mv.filter(x => x.d).sort((a, b) => String(a.d).localeCompare(String(b.d)) || a.src - b.src || a.id - b.id);
+}
+/** رصيد الخزنة (الورقى) في بداية الفترة: افتتاح شهر البداية من الخزنة + صافي حركات ذلك الشهر قبل تاريخ البداية */
+function dailyOpening(all, from) {
+  const first = from || (all[0] ? all[0].d : ''); if (!first) return { opening: 0, from: '' };
+  const mk = first.slice(0, 7), ch = treasuryChain().find(c => c.month === mk);
+  if (ch) return { opening: ch.opening + sum(all.filter(x => x.d.slice(0, 7) === mk && x.d < first), x => x.win - x.wout), from: first };
+  return { opening: sum(all.filter(x => x.d < first), x => x.win - x.wout), from: first };
+}
+const dailyCfg = () => ({ key: 'daily', title: 'اليومية — ملخص يومي', filters: { date: true, month: true },
+  cols: [{ k: 'date', l: 'التاريخ', t: 't' }, { k: 'sales', l: 'مبيعات', t: 'm', sum: true }, { k: 'collect', l: 'تحصيل', t: 'm', sum: true }, { k: 'inn', l: 'إجمالي الوارد', t: 'm', sum: true },
+    { k: 'exp', l: 'مصروفات', t: 'm', sum: true }, { k: 'comm', l: 'عمولة', t: 'm', sum: true }, { k: 'credit', l: 'مبيعات آجل', t: 'm', sum: true }, { k: 'pubPay', l: 'دفعات ناشرين', t: 'm', sum: true }, { k: 'cashP', l: 'مشتريات نقدى', t: 'm', sum: true },
+    { k: 'out', l: 'إجمالي المنصرف', t: 'm', sum: true }, { k: 'net', l: 'صافي اليوم', t: 'm', sum: true }, { k: 'bal', l: 'رصيد الخزنة (تراكمي)', t: 'm' }],
+  build(o) {
+    const all = dailyMoves(), op = dailyOpening(all, o.from), days = new Map();
+    all.filter(x => dOk(x.d, o)).forEach(x => { const a = days.get(x.d) || { date: x.d, sales: 0, collect: 0, inn: 0, exp: 0, comm: 0, credit: 0, pubPay: 0, cashP: 0, out: 0, net: 0 };
+      ['sales', 'collect', 'exp', 'comm', 'credit', 'pubPay', 'cashP'].forEach(k => a[k] += x[k] || 0); a.inn += x.win; a.out += x.wout; a.net += x.win - x.wout; days.set(x.d, a); });
+    let run = op.opening; const rows = [...days.values()].map(a => { run += a.net; return { ...a, bal: run }; });
+    const sm = k => sum(rows, r => r[k]);
+    rows.unshift({ date: 'رصيد أول المدة', sales: '', collect: '', inn: '', exp: '', comm: '', credit: '', pubPay: '', cashP: '', out: '', net: '', bal: op.opening });
+    return { rows, total: { sales: sm('sales'), collect: sm('collect'), inn: sm('inn'), exp: sm('exp'), comm: sm('comm'), credit: sm('credit'), pubPay: sm('pubPay'), cashP: sm('cashP'), out: sm('out'), net: sm('net'), bal: run } };
+  } });
+const journalCfg = () => ({ key: 'journal', title: 'اليومية — تفصيل الحركات', filters: { date: true, month: true },
+  cols: [{ k: 'date', l: 'التاريخ', t: 't' }, { k: 'kind', l: 'البيان', t: 't' }, { k: 'name', l: 'الاسم / البند', t: 't' }, { k: 'ref', l: 'رقم / ملاحظة', t: 't' }, { k: 'win', l: 'وارد', t: 'm', sum: true }, { k: 'wout', l: 'منصرف', t: 'm', sum: true }, { k: 'bal', l: 'رصيد الخزنة (تراكمي)', t: 'm' }, { k: 'pm', l: 'الطريقة', t: 't', off: true }],
+  build(o) {
+    const all = dailyMoves(), op = dailyOpening(all, o.from), sel = all.filter(x => dOk(x.d, o)); let run = op.opening;
+    const rows = sel.map(x => { run += x.win - x.wout; return { date: x.d, kind: x.kind, name: x.name, ref: x.ref, win: x.win || '', wout: x.wout || '', bal: run, pm: x.pm }; });
+    rows.unshift({ date: 'رصيد أول المدة', kind: '', name: '', ref: '', win: '', wout: '', bal: op.opening, pm: '' });
+    return { rows, total: { win: sum(sel, x => x.win), wout: sum(sel, x => x.wout), bal: run } };
+  } });
 const REPORT_GROUPS = [['sc', '👥 المبيعات والعملاء'], ['pp', '🏢 المشتريات والناشرون'], ['fn', '🏦 الخزنة والحسابات'], ['ot', '🗂️ أخرى']];
 const REPORTS = [
   { k: 'sales', g: 'sc', i: '🧾', t: 'المبيعات (الفواتير)', d: 'كل الفواتير مع الدفعات', cfg: () => gridPrintCfg('sales') },
@@ -899,7 +962,10 @@ const REPORTS = [
   { k: 'bal-p', g: 'pp', i: '⚖️', t: 'أرصدة الناشرين', d: 'المسحوب والمدفوع والمتبقي', cfg: () => balPrintCfg(false) },
   { k: 'stmt-p', g: 'pp', i: '📃', t: 'كشف حساب ناشر', d: 'اختر الناشر', needs: 'p', cfg: ent => stmtPrintCfg(false, ent) },
   { k: 'ret-p', g: 'pp', i: '↪️', t: 'مرتجعات الناشرين', d: '', cfg: () => gridPrintCfg('publisher_returns') },
+  { k: 'pubsch', g: 'pp', i: '🗓️', t: 'جدول دفعات الناشرين', d: 'المستحق والمتأخر والمسدد', cfg: () => pubSchCfg() },
   { k: 'adj-p', g: 'pp', i: '➕', t: 'تسويات الناشرين', d: 'بدون خزنة', cfg: () => adjRepCfg(false) },
+  { k: 'daily', g: 'fn', i: '📒', t: 'اليومية — ملخص يومي', d: 'مبيعات ومشتريات ومصروفات وخزنة لكل يوم', cfg: () => dailyCfg() },
+  { k: 'journal', g: 'fn', i: '📖', t: 'اليومية — تفصيل الحركات', d: 'كل الحركات بالتاريخ مع رصيد الخزنة', cfg: () => journalCfg() },
   { k: 'pm', g: 'fn', i: '🏦', t: 'كشف حساب البنك / البريد / النقدى', d: 'وارد ومنصرف ورصيد تراكمي لكل طريقة', defaults: { pm: 'بنك' }, cfg: () => pmStmtCfg() },
   { k: 'expenses', g: 'fn', i: '💸', t: 'المصروفات', d: 'تفصيلي', cfg: () => gridPrintCfg('expenses') },
   { k: 'expcat', g: 'fn', i: '🧮', t: 'المصروفات حسب البند', d: 'ملخص كل بند', cfg: () => expCatCfg() },
@@ -909,7 +975,7 @@ const REPORTS = [
   { k: 'list-p', g: 'ot', i: '📋', t: 'قائمة الناشرين', d: '', cfg: () => mastersPrintCfg(false) }
 ];
 async function pageReports(key) {
-  await load('customers', 'publishers', 'sales', 'purchases', 'expenses', 'customer_returns', 'publisher_returns', 'adjustments', 'installments', 'app_settings');
+  await load('customers', 'publishers', 'sales', 'purchases', 'expenses', 'customer_returns', 'publisher_returns', 'adjustments', 'installments', 'app_settings', 'treasury_months', 'pending_items');
   const gs = gridState.rep = gridState.rep || { k: '', f: {} };
   const rp = REPORTS.find(r => r.k === key);
   if (!rp) {
@@ -925,6 +991,7 @@ async function pageReports(key) {
    <div class="grid g4">
     ${rp.needs ? fld(rp.needs === 'c' ? 'اسم العميل *' : 'اسم الناشر *', `<input data-rf="ent" list="rf_el" value="${esc(f.ent || '')}" placeholder="اكتب حرفاً لتظهر الأسماء"><datalist id="rf_el">${ents.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>`) : ''}
     ${fl.date ? fld('من تاريخ', `<input type="date" data-rf="from" value="${esc(f.from || '')}">`) + fld('إلى تاريخ', `<input type="date" data-rf="to" value="${esc(f.to || '')}">`) : ''}
+    ${fl.month ? fld('أو شهر كامل', `<input type="month" data-rf="month" value="${esc(f.month || '')}">`) : ''}
     ${fl.invoice ? fld('من رقم فاتورة', `<input class="num" inputmode="numeric" data-rf="i1" value="${esc(f.i1 || '')}">`) + fld('إلى رقم فاتورة', `<input class="num" inputmode="numeric" data-rf="i2" value="${esc(f.i2 || '')}">`) : ''}
     ${fl.term ? fld('الترم', `<select data-rf="term"><option value="">الكل</option>${TERMS.map(t => `<option ${f.term === t ? 'selected' : ''}>${t}</option>`).join('')}</select>`) : ''}
     ${fl.ref ? fld(esc(fl.ref.label), `<input data-rf="ref" list="rf_rl" value="${esc(f.ref || '')}" placeholder="الكل"><datalist id="rf_rl">${fl.ref.list.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>`) : ''}
@@ -954,6 +1021,7 @@ async function pageReports(key) {
   };
   $('#rsel').onchange = e => { location.hash = '#/reports/' + e.target.value; };
   $$('[data-rf]').forEach(x => { const h = () => { f[x.dataset.rf] = x.type === 'checkbox' ? x.checked : x.value; draw(); }; x.addEventListener('input', h); x.addEventListener('change', h); });
+  const mIn = $('[data-rf=month]'); if (mIn) mIn.addEventListener('change', () => { const v = mIn.value; if (!/^\d{4}-\d{2}$/.test(v)) return; const [yy, mm] = v.split('-').map(Number); f.from = v + '-01'; f.to = v + '-' + String(new Date(yy, mm, 0).getDate()).padStart(2, '0'); $('[data-rf=from]').value = f.from; $('[data-rf=to]').value = f.to; draw(); });
   $$('[data-q]').forEach(b => b.onclick = () => { const d = new Date(), y = d.getFullYear(), m = d.getMonth(), iso = (a, b2, c) => `${a}-${String(b2 + 1).padStart(2, '0')}-${String(c).padStart(2, '0')}`, last = (yy, mm) => new Date(yy, mm + 1, 0).getDate(); const q = b.dataset.q; let a = '', z = '';
     if (q === 'm0') { a = iso(y, m, 1); z = iso(y, m, last(y, m)); } else if (q === 'm1') { const pm2 = m ? m - 1 : 11, py = m ? y : y - 1; a = iso(py, pm2, 1); z = iso(py, pm2, last(py, pm2)); } else if (q === 'y0') { a = iso(y, 0, 1); z = iso(y, 11, 31); }
     f.from = a; f.to = z; $('[data-rf=from]').value = a; $('[data-rf=to]').value = z; draw(); });
@@ -973,35 +1041,109 @@ function instCompute(c, rows, netR, td) {
   out.forEach(r => { r.late = r.past && netR > r.remaining + 0.009; });
   return { rows: out, lim, total: cum, expected, behind, late: !!cur && behind > 0.009, cur, next: out.find(r => !r.past) || null, over: lim > 0 && netR > lim + 0.009 };
 }
+
+
+/* ============================ إشعارات الجهاز (Web Push) — تعمل والموقع مقفول ============================ */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64u = k => { const p = '='.repeat((4 - k.length % 4) % 4), r = atob((k + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+const pushReg = async () => { const r = await navigator.serviceWorker.getRegistration(); return r || navigator.serviceWorker.register('sw.js'); };
+async function pushState() { if (!pushOk()) return { ok: false, msg: 'هذا المتصفح لا يدعم الإشعارات الخلفية (على الآيفون: ثبّت الموقع على الشاشة الرئيسية أولاً ثم افتحه منها).' };
+  if (Notification.permission === 'denied') return { ok: false, msg: 'الإشعارات محظورة لهذا الموقع — فعّلها من إعدادات المتصفح ▸ إعدادات الموقع ▸ الإشعارات.' };
+  try { const reg = await pushReg(), sub = await reg.pushManager.getSubscription(); return { ok: true, on: !!sub && Notification.permission === 'granted', sub }; } catch (e) { return { ok: false, msg: 'تعذّر تجهيز الإشعارات: ' + e.message }; } }
+async function pushEnable() {
+  const key = settings().vapid_public; if (!key) { toast('مفتاح الإشعارات غير مضاف بعد — راجع ملف التعليمات (خطوة SQL).', 1); return false; }
+  const perm = await Notification.requestPermission(); if (perm !== 'granted') { toast('لم يتم السماح بالإشعارات', 1); return false; }
+  const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
+  const j = sub.toJSON(), rec = { user_id: me.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, ua: navigator.userAgent.slice(0, 160) };
+  await sb.from('push_subscriptions').delete().eq('endpoint', j.endpoint); const { error } = await sb.from('push_subscriptions').insert(rec); if (error) { toast(error.message, 1); return false; } return true;
+}
+async function pushDisable() { const reg = await pushReg(), sub = await reg.pushManager.getSubscription(); if (sub) { await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); } }
+/* ============================ جدول دفعات الناشرين + التذكير ============================ */
+const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+const addMonthsIso = (iso, n) => { const [y, m, d] = iso.split('-').map(Number), t = new Date(y, m - 1 + n, 1), last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`; };
+const pubRemDays = () => { const v = settings().pub_remind_days; return v === undefined || v === '' || isNaN(+v) ? 3 : Math.max(0, Math.min(60, Math.round(+v))); };
+const pubName = id => ((S.data.publishers || []).find(x => x.id === id) || {}).name || '';
+const dayW = n => n === 1 ? 'يوم' : n === 2 ? 'يومين' : n >= 3 && n <= 10 ? n + ' أيام' : n + ' يوم';
+const psWhen = days => days < 0 ? `متأخرة ${days === -1 ? 'يوم' : dayW(-days)}` : days === 0 ? 'اليوم' : days === 1 ? 'غداً' : `بعد ${dayW(days)}`;
+/** الدفعات غير المسددة المتأخرة أو التي تقع خلال مدة التذكير */
+function pubDueList() {
+  const td = today(), N = pubRemDays(), lim = addDays(td, N);
+  return (S.data.pub_schedule || []).filter(r => !r.paid && r.due_date <= lim).map(r => ({ id: r.id, name: pubName(r.publisher_id), pid: r.publisher_id, date: r.due_date, amount: num(r.amount), note: r.note || '', days: daysBetween(td, r.due_date) })).sort((a, b) => a.date.localeCompare(b.date));
+}
+const psStatus = (r, td) => r.paid ? { t: 'تم السداد' + (r.paid_date ? ' ' + r.paid_date : ''), c: 'ok', k: 'paid' } : r.due_date < td ? { t: psWhen(daysBetween(td, r.due_date)), c: 'er', k: 'late' } : r.due_date === td ? { t: 'مستحقة اليوم', c: 'wa', k: 'soon' } : daysBetween(td, r.due_date) <= pubRemDays() ? { t: psWhen(daysBetween(td, r.due_date)), c: 'wa', k: 'soon' } : { t: 'قادمة (' + psWhen(daysBetween(td, r.due_date)) + ')', c: '', k: 'next' };
+const pubSchCfg = () => ({ key: 'pubsch', title: 'جدول دفعات الناشرين', filters: { date: true, ref: { label: 'الناشر', list: S.data.publishers } },
+  cols: [{ k: 'date', l: 'تاريخ الاستحقاق', t: 't' }, { k: 'name', l: 'الناشر', t: 't' }, { k: 'amount', l: 'المبلغ', t: 'm', sum: true }, { k: 'note', l: 'ملاحظة', t: 't' }, { k: 'st', l: 'الحالة', t: 't' }],
+  build(o) { const td = today(); const r = (S.data.pub_schedule || []).filter(x => dOk(x.due_date, o) && (!o.ref || norm(pubName(x.publisher_id)).includes(norm(o.ref)))).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)) || a.id - b.id);
+    return { rows: r.map(x => ({ date: x.due_date, name: pubName(x.publisher_id), amount: x.amount, note: x.note, st: psStatus(x, td).t })), total: { amount: sum(r, x => x.amount) } }; } });
+async function pagePubSchedule() {
+  await load('publishers', 'pub_schedule', 'app_settings');
+  const gs = gridState.ps = gridState.ps || { q: '', st: 'open', m: '' }, admin = isAdmin(), pubs = S.data.publishers.slice().sort((a, b) => a.name.localeCompare(b.name, 'ar')), td = today(), N = pubRemDays();
+  const all = S.data.pub_schedule, sumU = f => sum(all.filter(r => !r.paid && f(r)), r => r.amount);
+  const reload = async () => { invalidate('pub_schedule'); await load('pub_schedule'); draw(); };
+  const form = `<div class="card noprint"><h3>➕ إضافة دفعة / جدول دفعات لناشر</h3><div class="row"><div><label class="l">الناشر *</label><input id="psPub" list="psPl" placeholder="اكتب حرفاً لتظهر الأسماء"><datalist id="psPl">${pubs.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist></div><div class="fit"><label class="l">تاريخ أول استحقاق *</label><input type="date" id="psDate" value="${td}"></div><div class="fit"><label class="l">قيمة الدفعة *</label><input class="num money" id="psAmt" inputmode="decimal"></div></div>
+    <div class="row"><div class="fit"><label class="l">عدد الدفعات</label><input class="num" id="psCnt" inputmode="numeric" value="1"></div><div class="fit"><label class="l">كل كم شهر</label><input class="num" id="psEvery" inputmode="numeric" value="1"></div><div><label class="l">ملاحظة</label><input id="psNote" placeholder="اختياري"></div><div class="fit"><label class="l">&nbsp;</label><button class="btn" id="psAdd">إضافة</button></div></div><div class="mut" style="font-size:12px">لو كتبت عدد الدفعات أكبر من 1 هتتولّد الدفعات تلقائياً بنفس القيمة وكل «كم شهر» من تاريخ أول استحقاق.</div></div>`;
+  const draw = () => {
+    const q = norm(gs.q || ''), rows = all.filter(r => (!q || norm(pubName(r.publisher_id)).includes(q) || norm(r.note || '').includes(q)) && (!gs.m || String(r.due_date).startsWith(gs.m)) && (gs.st === 'all' || (gs.st === 'open' ? !r.paid : gs.st === 'paid' ? r.paid : (!r.paid && r.due_date < td)))).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)) || a.id - b.id);
+    $('#psbody').innerHTML = `<div class="tw"><table><thead><tr><th>تاريخ الاستحقاق</th><th>الناشر</th><th class="n">المبلغ</th><th>ملاحظة</th><th>الحالة</th><th class="noprint"></th></tr></thead><tbody>${rows.map(r => { const st = psStatus(r, td); return `<tr class="${st.k === 'late' ? 'late-r' : ''}"><td class="num">${esc(r.due_date)}</td><td><b>${esc(pubName(r.publisher_id))}</b></td><td class="n">${fmt(r.amount)}</td><td>${esc(r.note || '')}</td><td><span class="tag ${st.c}">${esc(st.t)}</span></td><td class="noprint" style="white-space:nowrap">${admin ? `<button class="btn ${r.paid ? 'gh' : 'ok'} sm" data-pp="${r.id}">${r.paid ? '↩ تراجع' : '✔ تم السداد'}</button> <button class="btn gh sm" data-pe="${r.id}">✏️</button> <button class="btn gh sm" data-pd="${r.id}">🗑️</button>` : ''}</td></tr>`; }).join('') || `<tr><td colspan="6" class="mut" style="text-align:center;padding:22px">لا توجد دفعات بهذه الاختيارات</td></tr>`}</tbody>${rows.length ? `<tfoot><tr><td>الإجمالي</td><td></td><td class="n">${fmt(sum(rows, r => r.amount))}</td><td colspan="3"></td></tr></tfoot>` : ''}</table></div>`;
+    $$('[data-pp]').forEach(b => b.onclick = async () => { const r = all.find(x => x.id === +b.dataset.pp); const { error } = await sb.from('pub_schedule').update({ paid: !r.paid, paid_date: r.paid ? null : today() }).eq('id', r.id); if (error) return toast(error.message, 1); toast(r.paid ? 'تم التراجع' : 'تم تسجيلها كمسددة ✔ (سجّل الدفعة نفسها في «دفعات الناشرين» لتظهر في الحسابات)'); reload(); });
+    $$('[data-pd]').forEach(b => b.onclick = async () => { const r = all.find(x => x.id === +b.dataset.pd); if (!await confirmModal(`حذف دفعة ${pubName(r.publisher_id)} بتاريخ ${r.due_date}؟`)) return; const { error } = await sb.from('pub_schedule').delete().eq('id', r.id); if (error) return toast(error.message, 1); reload(); });
+    $$('[data-pe]').forEach(b => b.onclick = () => psEdit(all.find(x => x.id === +b.dataset.pe)));
+  };
+  function psEdit(r) {
+    const m = document.createElement('div'); m.className = 'modal'; m.style.zIndex = 300;
+    m.innerHTML = `<div class="m" style="max-width:460px"><h3 style="margin-top:0">✏️ تعديل دفعة — ${esc(pubName(r.publisher_id))}</h3><div class="grid g2"><div><label class="l">تاريخ الاستحقاق</label><input type="date" id="eD" value="${esc(r.due_date)}"></div><div><label class="l">المبلغ</label><input class="num money" id="eA" inputmode="decimal" value="${r.amount}"></div></div><div class="sp"></div><label class="l">ملاحظة</label><input id="eN" value="${esc(r.note || '')}"><div class="row" style="margin-top:12px"><div class="fit"><button class="btn" id="eS">حفظ</button></div><div class="fit"><button class="btn gh" id="eC">إلغاء</button></div></div></div>`;
+    document.body.appendChild(m); $('#eC', m).onclick = () => m.remove();
+    $('#eS', m).onclick = async () => { const rec = { due_date: $('#eD', m).value, amount: r2(num($('#eA', m).value)), note: $('#eN', m).value.trim() }; if (!rec.due_date || !(rec.amount > 0)) return toast('اكتب التاريخ والمبلغ', 1); const { error } = await sb.from('pub_schedule').update(rec).eq('id', r.id); if (error) return toast(error.message, 1); m.remove(); toast('تم الحفظ ✔'); reload(); };
+  }
+  const monthsAvail = [...new Set(all.map(r => String(r.due_date).slice(0, 7)))].sort();
+  $('#page').innerHTML = `<div class="note">🔔 التذكير قبل الموعد بـ <b>${N === 0 ? 'صفر (يوم الاستحقاق فقط)' : dayW(N)}</b> (تغيّره من <a href="#/settings" style="color:var(--ac)">الإعدادات ▸ التنبيهات</a>). ستجد الدفعات القريبة والمتأخرة في جرس 🔔 أعلى الصفحة، وتصلك إشعارات على الجهاز حتى لو الموقع مقفول بعد تفعيلها من الإعدادات.</div>
+    <div class="grid g4"><div class="kpi er"><small>متأخرة</small><b class="num">${fmt(sumU(r => r.due_date < td))}</b><small>${all.filter(r => !r.paid && r.due_date < td).length} دفعة</small></div><div class="kpi wa"><small>خلال ${N === 0 ? 'اليوم' : dayW(N)}</small><b class="num">${fmt(sumU(r => r.due_date >= td && r.due_date <= addDays(td, N)))}</b><small>${all.filter(r => !r.paid && r.due_date >= td && r.due_date <= addDays(td, N)).length} دفعة</small></div><div class="kpi"><small>إجمالي غير المسدد</small><b class="num">${fmt(sumU(() => true))}</b><small>${all.filter(r => !r.paid).length} دفعة</small></div><div class="kpi ok"><small>تم سداده</small><b class="num">${fmt(sum(all.filter(r => r.paid), r => r.amount))}</b><small>${all.filter(r => r.paid).length} دفعة</small></div></div>
+    ${admin ? form : ''}
+    <div class="card"><div class="row noprint" style="align-items:flex-end"><div><label class="l">بحث (ناشر / ملاحظة)</label><input id="psq" value="${esc(gs.q || '')}" placeholder="اسم الناشر..."></div><div class="fit"><label class="l">الحالة</label><select id="psst">${[['open', 'غير المسددة'], ['late', 'المتأخرة فقط'], ['paid', 'المسددة'], ['all', 'الكل']].map(([v, l]) => `<option value="${v}" ${gs.st === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div class="fit"><label class="l">الشهر</label><select id="psm"><option value="">كل الشهور</option>${monthsAvail.map(x => `<option ${gs.m === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div><div class="fit"><label class="l">&nbsp;</label><button class="btn" id="psprint">🖨️ طباعة</button></div></div><div class="sp"></div><div id="psbody"></div></div>`;
+  $('#psq').oninput = e => { gs.q = e.target.value; draw(); }; $('#psst').onchange = e => { gs.st = e.target.value; draw(); }; $('#psm').onchange = e => { gs.m = e.target.value; draw(); };
+  $('#psprint').onclick = () => printDialog(pubSchCfg(), {});
+  if (admin) $('#psAdd').onclick = async () => {
+    const p = pubs.find(x => norm(x.name) === norm($('#psPub').value)); if (!p) return toast('اختر اسم الناشر من القائمة', 1);
+    const d0 = $('#psDate').value, amt = r2(num($('#psAmt').value)), cnt = Math.max(1, Math.min(60, Math.round(num($('#psCnt').value)) || 1)), ev = Math.max(1, Math.round(num($('#psEvery').value)) || 1);
+    if (!d0) return toast('اكتب تاريخ الاستحقاق', 1); if (!(amt > 0)) return toast('اكتب قيمة الدفعة', 1);
+    const recs = Array.from({ length: cnt }, (_, i) => ({ publisher_id: p.id, due_date: addMonthsIso(d0, i * ev), amount: amt, note: $('#psNote').value.trim() + (cnt > 1 ? ` (${i + 1}/${cnt})` : ''), paid: false }));
+    const { error } = await sb.from('pub_schedule').insert(recs); if (error) return toast(error.message, 1);
+    toast(cnt > 1 ? `تمت إضافة ${cnt} دفعات ✔` : 'تمت الإضافة ✔'); invalidate('pub_schedule'); pagePubSchedule();
+  };
+  draw();
+}
 let remData = null;
 async function remindList() {
-  await load('customers', 'sales', 'customer_returns', 'adjustments', 'installments', 'app_settings');
+  await load('customers', 'sales', 'customer_returns', 'adjustments', 'installments', 'app_settings', 'publishers', 'pub_schedule');
   const td = today(), tm = addDays(td, 1), bal = instBalances(), byC = new Map(), items = [], behind = [];
   S.data.installments.forEach(r => { if (!byC.has(r.customer_id)) byC.set(r.customer_id, []); byC.get(r.customer_id).push(r); });
   byC.forEach((rows, cid) => { const c = S.data.customers.find(x => x.id === cid); if (!c) return; const net = (bal.get(cid) || {}).netR || 0, ci = instCompute(c, rows, net, td);
     ci.rows.forEach(r => { if (r.due_date === td || r.due_date === tm) items.push({ cid, name: c.name, when: r.due_date === td ? 'اليوم' : 'غداً', date: r.due_date, n: r.n, amount: num(r.amount), remaining: r.remaining, net, need: Math.max(0, r2(net - r.remaining)), key: `${cid}|${r.due_date}|${r.n}` }); });
     if (ci.late) behind.push({ cid, name: c.name, behind: ci.behind, expected: ci.expected, net, since: ci.cur.due_date }); });
   items.sort((a, b) => (a.when === b.when ? 0 : a.when === 'اليوم' ? -1 : 1)); behind.sort((a, b) => b.behind - a.behind);
-  return { items, behind, td };
+  return { items, behind, td, pub: pubDueList() };
 }
 function remModal(d) {
   const m = document.createElement('div'); m.className = 'modal'; m.style.zIndex = 300;
   const line = x => `<a href="#/installments/${x.cid}" style="display:block;padding:10px;border:1px solid var(--bd);border-radius:10px;margin-bottom:6px;text-decoration:none;color:var(--tx)"><b>${esc(x.name)}</b> — دفعة رقم ${x.n} بقيمة <b class="num">${fmt(x.amount)}</b><br><small class="mut">لنا طرفه بعدها ${fmt(x.remaining)} — الصافي الحالي ${fmt(x.net)} — ${x.need > 0 ? `<b class="neg">المطلوب سداده ${fmt(x.need)}</b>` : '✔ العميل منتظم'}</small></a>`;
   const sec = (t, arr, f) => arr.length ? `<h4 style="margin:12px 0 6px">${t}</h4>${arr.map(f).join('')}` : '';
   const canN = 'Notification' in window && Notification.permission === 'default';
-  m.innerHTML = `<div class="m" style="max-width:560px"><h3 style="margin-top:0">🔔 تذكيرات الدفعات</h3><div style="max-height:62vh;overflow:auto">${sec('⏰ دفعات مستحقة اليوم', d.items.filter(x => x.when === 'اليوم'), line)}${sec('📅 دفعات مستحقة غداً', d.items.filter(x => x.when === 'غداً'), line)}${sec('🔴 متأخرون عن الجدول', d.behind, x => `<a href="#/installments/${x.cid}" style="display:block;padding:10px;border:1px solid #dc2626;border-radius:10px;margin-bottom:6px;text-decoration:none;background:rgba(220,38,38,.1);color:var(--tx)"><b>${esc(x.name)}</b> — الصافي ${fmt(x.net)} أكبر من المفروض ${fmt(x.expected)} بمقدار <b class="neg">${fmt(x.behind)}</b></a>`) || ''}${!d.items.length && !d.behind.length ? '<div class="mut" style="text-align:center;padding:20px">لا توجد تذكيرات الآن ✔</div>' : ''}</div><div class="row" style="justify-content:center;margin-top:12px">${canN ? '<button class="btn gh fit" data-n>🔔 تفعيل إشعارات المتصفح</button>' : ''}<button class="btn fit" data-c>إغلاق</button></div></div>`;
+  m.innerHTML = `<div class="m" style="max-width:560px"><h3 style="margin-top:0">🔔 تذكيرات الدفعات</h3><div style="max-height:62vh;overflow:auto">${sec('🏢 دفعات ناشرين (متأخرة / قريبة)', d.pub || [], x => `<a href="#/pub-schedule" style="display:block;padding:10px;border:1px solid ${x.days < 0 ? '#dc2626' : 'var(--bd)'};border-radius:10px;margin-bottom:6px;text-decoration:none;color:var(--tx);${x.days < 0 ? 'background:rgba(220,38,38,.1)' : ''}"><b>${esc(x.name)}</b> — <b class="num">${fmt(x.amount)}</b> <span class="tag ${x.days < 0 ? 'er' : 'wa'}">${psWhen(x.days)}</span><br><small class="mut">${esc(x.date)}${x.note ? ' — ' + esc(x.note) : ''}</small></a>`)}${sec('⏰ دفعات مستحقة اليوم', d.items.filter(x => x.when === 'اليوم'), line)}${sec('📅 دفعات مستحقة غداً', d.items.filter(x => x.when === 'غداً'), line)}${sec('🔴 متأخرون عن الجدول', d.behind, x => `<a href="#/installments/${x.cid}" style="display:block;padding:10px;border:1px solid #dc2626;border-radius:10px;margin-bottom:6px;text-decoration:none;background:rgba(220,38,38,.1);color:var(--tx)"><b>${esc(x.name)}</b> — الصافي ${fmt(x.net)} أكبر من المفروض ${fmt(x.expected)} بمقدار <b class="neg">${fmt(x.behind)}</b></a>`) || ''}${!d.items.length && !d.behind.length && !(d.pub || []).length ? '<div class="mut" style="text-align:center;padding:20px">لا توجد تذكيرات الآن ✔</div>' : ''}</div><div class="row" style="justify-content:center;margin-top:12px">${canN ? '<button class="btn gh fit" data-n>🔔 تفعيل إشعارات المتصفح</button>' : ''}<button class="btn fit" data-c>إغلاق</button></div></div>`;
   document.body.appendChild(m); m.querySelector('[data-c]').onclick = () => m.remove(); m.addEventListener('click', e => { if (e.target === m || e.target.closest('a')) m.remove(); });
   const nb = m.querySelector('[data-n]'); if (nb) nb.onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} nb.remove(); toast(Notification.permission === 'granted' ? 'تم تفعيل الإشعارات ✔ (تعمل أثناء فتح الموقع في المتصفح)' : 'لم يتم السماح بالإشعارات'); };
 }
 async function refreshBell(auto) {
   if (!canSeeAll() || !$('#bell')) return;
   try {
-    remData = await remindList(); const n = remData.items.length + remData.behind.length, b = $('#bellc'); if (b) b.innerHTML = n ? `<span class="bdg">${n}</span>` : '';
+    remData = await remindList(); const n = remData.items.length + remData.behind.length + remData.pub.length, b = $('#bellc'); if (b) b.innerHTML = n ? `<span class="bdg">${n}</span>` : '';
     if (!auto) return; const td = remData.td, key = 'rem_day_' + (me && me.id);
     if (n && lsGet(key, '') !== td) { lsSet(key, td); remModal(remData); }
     if ('Notification' in window && Notification.permission === 'granted') {
       let sent = []; try { sent = JSON.parse(lsGet('rem_sent', '[]')).filter(k => k.startsWith(td)); } catch (e) {}
       remData.items.forEach(x => { const k = td + '|' + x.key + '|' + x.when; if (sent.includes(k)) return; sent.push(k); try { new Notification(`دفعة ${x.when}: ${x.name}`, { body: `دفعة رقم ${x.n} بقيمة ${fmt(x.amount)}${x.need > 0 ? ' — المطلوب سداده ' + fmt(x.need) : ' — العميل منتظم'}` }); } catch (e) {} });
+      remData.pub.forEach(x => { const k = td + '|pub|' + x.id; if (sent.includes(k)) return; sent.push(k); try { new Notification(`دفعة ناشر ${psWhen(x.days)}: ${x.name}`, { body: `${fmt(x.amount)} — ${x.date}${x.note ? ' — ' + x.note : ''}`, icon: 'logo.PNG' }); } catch (e) {} });
       lsSet('rem_sent', JSON.stringify(sent));
     }
   } catch (e) { console.warn('bell', e); }
@@ -1318,6 +1460,9 @@ async function pageSettings() {
    <div><label class="l">اللوجو</label><div style="display:flex;gap:10px;align-items:center"><img id="logoPrev" src="${esc(st.logo || '')}" style="height:48px;max-width:120px;object-fit:contain;${st.logo ? '' : 'display:none'}"><input type="file" id="logoF" accept="image/*"><button class="btn gh sm" id="logoX">إزالة</button></div></div>
    <div><label class="l">صورة الطابع / الختم (اختياري)</label><div style="display:flex;gap:10px;align-items:center"><img id="stampPrev" src="${esc(st.stamp_img || '')}" style="height:48px;max-width:120px;object-fit:contain;${st.stamp_img ? '' : 'display:none'}"><input type="file" id="stampF" accept="image/*"><button class="btn gh sm" id="stampX">إزالة</button></div></div>
    <div><label class="l">نص الطابع (يظهر إن لم تُرفع صورة)</label><input id="s_stxt" value="${esc(st.stamp_text || '')}" placeholder="مثال: مكتبة فيرست — الإدارة"></div><div><label class="l">نص التذييل (عنوان / هاتف ...)</label><textarea id="s_foot" rows="2">${esc(st.footer_text || '')}</textarea></div></div><div class="sp"></div><button class="btn" id="sId">💾 حفظ الهوية</button> <span class="mut" style="font-size:12px">الطابع والتذييل يظهران أسفل كل صفحة مطبوعة (ويمكن إيقافهما من نافذة الطباعة).</span></div>
+   <div class="card"><h3>🔔 التنبيهات والتذكير بدفعات الناشرين</h3><div class="row" style="align-items:flex-end"><div class="fit"><label class="l">أذكّرني قبل موعد الدفعة بـ (أيام)</label><input class="num" id="pnDays" inputmode="numeric" value="${pubRemDays()}"></div><div class="fit"><button class="btn" id="pnSave">💾 حفظ</button></div></div>
+     <p class="mut" style="margin:8px 0">يصلك إشعار على الجهاز <b>حتى لو الموقع مقفول</b>: قبل الموعد بالمدة دي، ويوم قبله، ويوم الاستحقاق، ثم كل يوم طالما الدفعة متأخرة ولم تُسجَّل كمسددة. فعّلها على كل جهاز تحب يوصله التنبيه.</p>
+     <div id="pnState" class="mut"></div><div class="row" style="margin-top:8px"><div class="fit"><button class="btn" id="pnOn">🔔 تفعيل على هذا الجهاز</button></div><div class="fit"><button class="btn gh" id="pnOff">إيقاف على هذا الجهاز</button></div><div class="fit"><button class="btn gh" id="pnTest">📨 إشعار تجريبي</button></div></div></div>
    <div class="card"><h3>🧾 بنود المصروفات</h3><p class="mut">هذه هي البنود التي تظهر كاقتراحات عند تسجيل مصروف. عدّل الاسم أو احذف أو أضف، ثم اضغط «حفظ البنود». تعديل اسم بند يُحدّث المصروفات القديمة التي تحمله.</p><div id="catbox"></div><div class="row" style="margin-top:8px"><div><input id="catnew" placeholder="بند جديد..."></div><div class="fit"><button class="btn gh" id="catadd">➕ إضافة</button> <button class="btn" id="catsave">💾 حفظ البنود</button></div></div></div>
    <div class="card"><h3>📥 استيراد من Excel</h3><p class="mut">لاستيراد مبيعات/دفعات/مرتجعات/أسماء من ملف Excel افتح صفحة <a href="#/import" style="color:var(--ac)">استيراد Excel</a>.</p></div>
    <div class="card"><h3>📥 استيراد بيانات Excel الأصلي (ملفات CSV من سكربت التصدير)</h3><p class="mut">اختر ملفات CSV الناتجة عن سكربت التصدير دفعة واحدة (customers, publishers, sales, purchases, expenses, treasury_months, pending_items, customer_returns, publisher_returns). الحالي في قاعدة البيانات: ${S.data.sales.length} فاتورة.</p><input type="file" id="imf" accept=".csv" multiple><div class="sp"></div><button class="btn" id="imGo">بدء الاستيراد</button><pre id="imlog" class="mut" style="white-space:pre-wrap"></pre></div>
@@ -1338,6 +1483,14 @@ async function pageSettings() {
       const { error } = await sb.from('app_settings').upsert([{ key: 'expense_cats', value: JSON.stringify(names) }]); if (error) return toast(error.message, 1);
       invalidate('app_settings', 'expenses'); await load('app_settings', 'expenses'); cats = expCats().map(n => ({ orig: n, name: n })); drawCats(); toast('تم حفظ بنود المصروفات ✔'); };
     drawCats(); }
+  { const drawPn = async () => { const st = await pushState(), el = $('#pnState'); if (!el) return; el.innerHTML = !st.ok ? `⚠️ ${esc(st.msg)}` : st.on ? '✅ الإشعارات <b>مفعّلة</b> على هذا الجهاز' : '⭕ غير مفعّلة على هذا الجهاز'; if ($('#pnOn')) { $('#pnOn').disabled = !st.ok || st.on; $('#pnOff').disabled = !st.ok || !st.on; } };
+    $('#pnSave').onclick = async () => { const v = Math.max(0, Math.min(60, Math.round(num($('#pnDays').value)))); const { error } = await sb.from('app_settings').upsert([{ key: 'pub_remind_days', value: String(v) }]); if (error) return toast(error.message, 1); invalidate('app_settings'); toast('تم حفظ مدة التذكير ✔'); };
+    $('#pnOn').onclick = async () => { try { if (await pushEnable()) toast('تم تفعيل الإشعارات على هذا الجهاز ✔'); } catch (e) { toast('تعذّر التفعيل: ' + e.message, 1); } drawPn(); };
+    $('#pnOff').onclick = async () => { try { await pushDisable(); toast('تم إيقاف الإشعارات على هذا الجهاز'); } catch (e) { toast(e.message, 1); } drawPn(); };
+    $('#pnTest').onclick = async () => { try { const st = await pushState(); if (!st.ok || Notification.permission !== 'granted') return toast('فعّل الإشعارات أولاً', 1);
+      if (!DEMO && sb.functions) { const { error } = await sb.functions.invoke('send-reminders', { body: { test: true } }); if (error) { toast('تعذّر الإرسال من السيرفر — تأكد من نشر الدالة: ' + error.message, 1); return; } toast('تم إرسال إشعار تجريبي من السيرفر — يصلك خلال ثوانٍ ✔'); }
+      else { const reg = await navigator.serviceWorker.ready; await reg.showNotification('First-Bookshop', { body: 'إشعار تجريبي ✔', icon: 'logo.PNG', dir: 'rtl', lang: 'ar' }); } } catch (e) { toast(e.message, 1); } };
+    drawPn(); }
   $('#bk').onclick = async () => { const all = {}; for (const t of Object.keys(TABLES)) { invalidate(t); await load(t); all[t] = S.data[t]; } dl('backup-' + today() + '.json', JSON.stringify(all), 'application/json'); };
   $('#au').onclick = async () => { const { data, error } = await sb.from('audit_log').select('*').order('id', { ascending: false }).limit(100); if (error) return toast(error.message, 1); $('#aubox').innerHTML = `<div class="tw"><table><thead><tr><th>الوقت</th><th>الجدول</th><th>العملية</th><th>رقم</th></tr></thead><tbody>${data.map(a => `<tr><td class="num">${new Date(a.at).toLocaleString('en-GB')}</td><td>${esc(a.table_name)}</td><td>${esc(a.action)}</td><td>${esc(a.row_id)}</td></tr>`).join('')}</tbody></table></div>`; };
   $('#imGo').onclick = () => runImport($('#imf').files);
@@ -1572,6 +1725,7 @@ const ROUTES = [
   ['bal-c', '👥', 'أرصدة العملاء', 'admin', () => pageBalances('c')],
   ['bal-p', '🏢', 'أرصدة الناشرين', 'admin', () => pageBalances('p')],
   ['installments', '📆', 'جداول السداد', 'admin', (id) => pageInstallments(id)],
+  ['pub-schedule', '🗓️', 'جدول دفعات الناشرين', 'admin', () => pagePubSchedule()],
   ['adjustments', '➕', 'تسويات الحساب (بدون خزنة)', 'admin', () => pageAdjustments()],
   ['stmt-c', '📄', 'كشف حساب عميل', 'admin', (id) => pageStatement('c', id)],
   ['stmt-p', '📃', 'كشف حساب ناشر', 'admin', (id) => pageStatement('p', id)],
@@ -1626,7 +1780,7 @@ function makeLocalClient(roleKey) {
   const KEY = 'bk_demo_db_v2', uid = 'demo-' + roleKey; let mem = null;
   const PEOPLE = [{ id: 'demo-admin', email: 'admin@demo', full_name: 'المدير (تجريبي)', role: 'admin', active: true, created_at: '2026-01-01' }, { id: 'demo-staff', email: 'staff@demo', full_name: 'موظف (تجريبي)', role: 'staff', active: true, created_at: '2026-01-02' }, { id: 'demo-viewer', email: 'viewer@demo', full_name: 'قراءة فقط (تجريبي)', role: 'viewer', active: true, created_at: '2026-01-03' }];
   const months = () => Array.from({ length: 12 }, (_, i) => ({ month: new Date(Date.UTC(2026, 6 + i, 1)).toISOString().slice(0, 7), opening_override: null, cash_box: 0, drawer: 0, post: 0, bank: 0 }));
-  const fresh = () => ({ customers: [], publishers: [], sales: [], purchases: [], expenses: [], customer_returns: [], publisher_returns: [], pending_items: [], adjustments: [], audit_log: [], treasury_months: months(), profiles: PEOPLE.map(x => ({ ...x })),
+  const fresh = () => ({ customers: [], publishers: [], sales: [], purchases: [], expenses: [], customer_returns: [], publisher_returns: [], pending_items: [], adjustments: [], pub_schedule: [], push_subscriptions: [], audit_log: [], treasury_months: months(), profiles: PEOPLE.map(x => ({ ...x })),
     app_settings: [{ key: 'current_term', value: 'الاول' }, { key: 'credit_alert_ratio', value: '0.9' }, { key: 'credit_alert_basis', value: 'payments' }] });
   const db = () => { if (mem) return mem; try { const x = localStorage.getItem(KEY); if (x) mem = JSON.parse(x); } catch (e) {} mem = mem || fresh(); PEOPLE.forEach(p => { if (!mem.profiles.some(x => x.id === p.id)) mem.profiles.push({ ...p }); }); return mem; };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} };
@@ -1699,6 +1853,8 @@ function makeLocalClient(roleKey) {
       add('expenses', [['شحن', 350, 'شحن طلبية', '03'], ['نقل', 200, 'نقل بضاعة', '05'], ['اكرامية', 50, 'اكرامية عمال', '08'], ['مرتبات', 4000, 'مرتب موظف', '25']].map(([category, amount, description, d]) => ({ category, amount, description, expense_date: '2026-10-' + d, period: '2026-10' })));
       add('customer_returns', [{ customer_id: 1, term: 'الاول', amount: 1200, return_date: '2026-10-10', note: 'مرتجع تجريبي' }]);
       add('publisher_returns', [{ publisher_id: 1, term: 'الاول', amount: 800, return_date: '2026-10-11', note: 'مرتجع تجريبي' }]);
+      { const t0 = today(), ad = n => { const d = new Date(t0 + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+        add('pub_schedule', [[1, -4, 15000, 'القسط الأول', true], [1, 2, 15000, 'القسط الثاني', false], [2, 3, 10000, 'دفعة على الحساب', false], [3, 12, 8000, '', false], [1, 33, 15000, 'القسط الثالث', false], [2, -2, 5000, 'متأخرة', false]].map(([p, off, amount, note, paid]) => ({ publisher_id: p, due_date: ad(off), amount, note, paid, paid_date: paid ? ad(off) : null, created_at: new Date().toISOString() }))); }
       const m0 = D.treasury_months.find(m => m.month === '2026-07'); m0.opening_override = 100000;
       const m10 = D.treasury_months.find(m => m.month === '2026-10'); Object.assign(m10, { cash_box: 5000, drawer: 2000, post: 20000, bank: 10000 });
       D.pending_items.push({ id: 1, month: '2026-10', label: 'فاتورة نقدى لم تسدد (تجريبي)', kind: 'فاتورة نقدى لم تسدد', amount: 1500, carry: true, settled: false, settled_month: null });
