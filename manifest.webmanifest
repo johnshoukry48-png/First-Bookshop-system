@@ -1,0 +1,14 @@
+{
+  "name": "First-Bookshop",
+  "short_name": "First-Bookshop",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#e8edee",
+  "theme_color": "#3f7f9e",
+  "icons": [
+    { "src": "logo.PNG", "sizes": "192x192 512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
