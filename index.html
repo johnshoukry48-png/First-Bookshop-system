@@ -1125,25 +1125,76 @@ async function remindList() {
   items.sort((a, b) => (a.when === b.when ? 0 : a.when === 'اليوم' ? -1 : 1)); behind.sort((a, b) => b.behind - a.behind);
   return { items, behind, td, pub: pubDueList() };
 }
+function remKeysOf(d) {
+  return { items: (d.items || []).map(x => 'i|' + x.key), behind: (d.behind || []).map(x => 'b|' + x.cid + '|' + x.since), pub: (d.pub || []).map(x => 'p|' + x.id) };
+}
+const remReadKey = () => 'rem_read_' + ((me && me.id) || 'anon');
+const remReadSet = () => { try { return new Set(JSON.parse(lsGet(remReadKey(), '[]'))); } catch (e) { return new Set(); } };
+const remReadSave = s => lsSet(remReadKey(), JSON.stringify([...s]));
+const remUnread = d => { const K = remKeysOf(d), r = remReadSet();
+  return K.items.filter(k => !r.has(k)).length + K.behind.filter(k => !r.has(k)).length + K.pub.filter(k => !r.has(k)).length; };
 function remModal(d) {
   const m = document.createElement('div'); m.className = 'modal'; m.style.zIndex = 300;
-  const line = x => `<a href="#/installments/${x.cid}" style="display:block;padding:10px;border:1px solid var(--bd);border-radius:10px;margin-bottom:6px;text-decoration:none;color:var(--tx)"><b>${esc(x.name)}</b> — دفعة رقم ${x.n} بقيمة <b class="num">${fmt(x.amount)}</b><br><small class="mut">لنا طرفه بعدها ${fmt(x.remaining)} — الصافي الحالي ${fmt(x.net)} — ${x.need > 0 ? `<b class="neg">المطلوب سداده ${fmt(x.need)}</b>` : '✔ العميل منتظم'}</small></a>`;
-  const sec = (t, arr, f) => arr.length ? `<h4 style="margin:12px 0 6px">${t}</h4>${arr.map(f).join('')}` : '';
-  const canN = 'Notification' in window && Notification.permission === 'default';
-  m.innerHTML = `<div class="m" style="max-width:560px"><h3 style="margin-top:0">🔔 تذكيرات الدفعات</h3><div style="max-height:62vh;overflow:auto">${sec('🏢 دفعات ناشرين (متأخرة / قريبة)', d.pub || [], x => `<a href="#/pub-schedule" style="display:block;padding:10px;border:1px solid ${x.days < 0 ? '#dc2626' : 'var(--bd)'};border-radius:10px;margin-bottom:6px;text-decoration:none;color:var(--tx);${x.days < 0 ? 'background:rgba(220,38,38,.1)' : ''}"><b>${esc(x.name)}</b> — <b class="num">${fmt(x.amount)}</b> <span class="tag ${x.days < 0 ? 'er' : 'wa'}">${psWhen(x.days)}</span><br><small class="mut">${esc(x.date)}${x.note ? ' — ' + esc(x.note) : ''}</small></a>`)}${sec('⏰ دفعات مستحقة اليوم', d.items.filter(x => x.when === 'اليوم'), line)}${sec('📅 دفعات مستحقة غداً', d.items.filter(x => x.when === 'غداً'), line)}${sec('🔴 متأخرون عن الجدول', d.behind, x => `<a href="#/installments/${x.cid}" style="display:block;padding:10px;border:1px solid #dc2626;border-radius:10px;margin-bottom:6px;text-decoration:none;background:rgba(220,38,38,.1);color:var(--tx)"><b>${esc(x.name)}</b> — الصافي ${fmt(x.net)} أكبر من المفروض ${fmt(x.expected)} بمقدار <b class="neg">${fmt(x.behind)}</b></a>`) || ''}${!d.items.length && !d.behind.length && !(d.pub || []).length ? '<div class="mut" style="text-align:center;padding:20px">لا توجد تذكيرات الآن ✔</div>' : ''}</div><div class="row" style="justify-content:center;margin-top:12px">${canN ? '<button class="btn gh fit" data-n>🔔 تفعيل إشعارات المتصفح</button>' : ''}<button class="btn fit" data-c>إغلاق</button></div></div>`;
-  document.body.appendChild(m); m.querySelector('[data-c]').onclick = () => m.remove(); m.addEventListener('click', e => { if (e.target === m || e.target.closest('a')) m.remove(); });
-  const nb = m.querySelector('[data-n]'); if (nb) nb.onclick = async () => { try { await Notification.requestPermission(); } catch (e) {} nb.remove(); toast(Notification.permission === 'granted' ? 'تم تفعيل الإشعارات ✔ (تعمل أثناء فتح الموقع في المتصفح)' : 'لم يتم السماح بالإشعارات'); };
+  const read = remReadSet(), K = remKeysOf(d);
+  const it = (d.items || []).map((x, i) => ({ x, k: K.items[i] }));
+  const bh = (d.behind || []).map((x, i) => ({ x, k: K.behind[i] }));
+  const pb = (d.pub || []).map((x, i) => ({ x, k: K.pub[i] }));
+  let showRead = false;
+  const card = (z, inner, extra) => `<div style="display:flex;gap:6px;align-items:stretch;margin-bottom:6px"><div style="flex:1">${inner}</div>${extra}</div>`;
+  const rowIt = z => card(z, `<a href="#/installments/${z.x.cid}" style="display:block;padding:10px;border:1px solid var(--bd);border-radius:10px;text-decoration:none;color:var(--tx)"><b>${esc(z.x.name)}</b> — دفعة رقم ${z.x.n} بقيمة <b class="num">${fmt(z.x.amount)}</b><br><small class="mut">لنا طرفه بعدها ${fmt(z.x.remaining)} — الصافي الحالي ${fmt(z.x.net)} — ${z.x.need > 0 ? `<b class="neg">المطلوب سداده ${fmt(z.x.need)}</b>` : '✔ العميل منتظم'}</small></a>`,
+    `<button class="btn ${read.has(z.k) ? 'gh' : 'ok'} sm" data-rd="${esc(z.k)}" title="${read.has(z.k) ? 'إرجاع كغير مقروء' : 'تعليم كمقروء'}">${read.has(z.k) ? '↩' : '✓'}</button>`);
+  const rowBe = z => card(z, `<a href="#/installments/${z.x.cid}" style="display:block;padding:10px;border:1px solid #dc2626;border-radius:10px;text-decoration:none;background:rgba(220,38,38,.1);color:var(--tx)"><b>${esc(z.x.name)}</b> — الصافي ${fmt(z.x.net)} أكبر من المفروض ${fmt(z.x.expected)} بمقدار <b class="neg">${fmt(z.x.behind)}</b></a>`,
+    `<button class="btn ${read.has(z.k) ? 'gh' : 'ok'} sm" data-rd="${esc(z.k)}" title="${read.has(z.k) ? 'إرجاع كغير مقروء' : 'تعليم كمقروء'}">${read.has(z.k) ? '↩' : '✓'}</button>`);
+  const rowPb = z => card(z, `<a href="#/pub-schedule" style="display:block;padding:10px;border:1px solid ${z.x.days < 0 ? '#dc2626' : 'var(--bd)'};border-radius:10px;text-decoration:none;color:var(--tx);${z.x.days < 0 ? 'background:rgba(220,38,38,.1)' : ''}"><b>${esc(z.x.name)}</b> — <b class="num">${fmt(z.x.amount)}</b> <span class="tag ${z.x.days < 0 ? 'er' : 'wa'}">${psWhen(z.x.days)}</span><br><small class="mut">${esc(z.x.date)}${z.x.note ? ' — ' + esc(z.x.note) : ''}</small></a>`,
+    `<button class="btn ${read.has(z.k) ? 'gh' : 'ok'} sm" data-rd="${esc(z.k)}" title="${read.has(z.k) ? 'إرجاع كغير مقروء' : 'تعليم كمقروء'}">${read.has(z.k) ? '↩' : '✓'}</button>`);
+  m.innerHTML = `<div class="m" style="max-width:580px"><h3 style="margin-top:0">🔔 تذكيرات الدفعات</h3><div id="remBody" style="max-height:60vh;overflow:auto"></div><div id="remPush" class="mut" style="margin-top:10px;font-size:13px"></div><div class="row" style="justify-content:center;margin-top:10px;gap:6px"><button class="btn gh fit" id="remAll">✔ تعليم الكل كمقروء</button><button class="btn gh fit" id="remShow"></button><button class="btn fit" id="remClose">إغلاق</button></div></div>`;
+  document.body.appendChild(m);
+  const draw = () => {
+    const f = arr => showRead ? arr : arr.filter(z => !read.has(z.k));
+    const itV = f(it), bhV = f(bh), pbV = f(pb), total = itV.length + bhV.length + pbV.length;
+    const sec = (t, arr, fn) => arr.length ? `<h4 style="margin:12px 0 6px">${t}</h4>${arr.map(fn).join('')}` : '';
+    const body = sec('🏢 دفعات ناشرين (متأخرة / قريبة)', pbV, rowPb)
+      + sec('⏰ دفعات مستحقة اليوم', itV.filter(z => z.x.when === 'اليوم'), rowIt)
+      + sec('📅 دفعات مستحقة غداً', itV.filter(z => z.x.when === 'غداً'), rowIt)
+      + sec('🔴 متأخرون عن الجدول', bhV, rowBe);
+    const hidden = (it.length + bh.length + pb.length) - (it.filter(z => !read.has(z.k)).length + bh.filter(z => !read.has(z.k)).length + pb.filter(z => !read.has(z.k)).length);
+    $('#remBody').innerHTML = body || '<div class="mut" style="text-align:center;padding:20px">لا توجد تذكيرات غير مقروءة ✔</div>';
+    $('#remShow').textContent = showRead ? '🙈 إخفاء المقروء' : `👁️ عرض المقروء (${hidden})`;
+    $('#remShow').style.display = hidden || showRead ? '' : 'none';
+    $$('[data-rd]').forEach(b => b.onclick = () => { const k = b.dataset.rd; if (read.has(k)) read.delete(k); else read.add(k); remReadSave(read); draw(); refreshBellBadge(); });
+  };
+  draw();
+  $('#remAll').onclick = () => { [...K.items, ...K.behind, ...K.pub].forEach(k => read.add(k)); remReadSave(read); draw(); refreshBellBadge(); toast('تم تعليم الكل كمقروء ✔'); };
+  $('#remShow').onclick = () => { showRead = !showRead; draw(); };
+  $('#remClose').onclick = () => m.remove();
+  m.addEventListener('click', e => { if (e.target === m || (e.target.closest('a') && !e.target.closest('[data-rd]'))) m.remove(); });
+  (async () => {
+    const el = $('#remPush'); if (!el) return;
+    if (!pushOk()) { el.innerHTML = '🔕 الإشعارات على الجهاز غير مدعومة في هذا المتصفح'; return; }
+    const st = await pushState();
+    el.innerHTML = st.on ? '✅ إشعارات هذا الجهاز <b>مفعّلة</b> — <a href="javascript:void(0)" id="remOff" style="color:var(--ac)">إيقاف</a>'
+      : `🔔 إشعارات هذا الجهاز غير مفعّلة — <a href="javascript:void(0)" id="remOn" style="color:var(--ac)">تفعيل</a>${st.msg ? ' <span class="mut">(' + esc(st.msg) + ')</span>' : ''}`;
+    const on = $('#remOn'), off = $('#remOff');
+    if (on) on.onclick = async () => { try { if (await pushEnable()) toast('تم تفعيل الإشعارات على هذا الجهاز ✔'); } catch (e) { toast('تعذّر التفعيل: ' + e.message, 1); } m.remove(); remModal(d); };
+    if (off) off.onclick = async () => { try { await pushDisable(); toast('تم إيقاف الإشعارات على هذا الجهاز'); } catch (e) { toast(e.message, 1); } m.remove(); remModal(d); };
+  })();
+}
+function refreshBellBadge() {
+  if (!remData || !$('#bellc')) return;
+  const n = remUnread(remData), b = $('#bellc');
+  b.innerHTML = n ? `<span class="bdg">${n}</span>` : '';
 }
 async function refreshBell(auto) {
   if (!canSeeAll() || !$('#bell')) return;
   try {
-    remData = await remindList(); const n = remData.items.length + remData.behind.length + remData.pub.length, b = $('#bellc'); if (b) b.innerHTML = n ? `<span class="bdg">${n}</span>` : '';
+    remData = await remindList(); const n = remUnread(remData); refreshBellBadge();
     if (!auto) return; const td = remData.td, key = 'rem_day_' + (me && me.id);
     if (n && lsGet(key, '') !== td) { lsSet(key, td); remModal(remData); }
     if ('Notification' in window && Notification.permission === 'granted') {
+      const read = remReadSet(), K = remKeysOf(remData);
       let sent = []; try { sent = JSON.parse(lsGet('rem_sent', '[]')).filter(k => k.startsWith(td)); } catch (e) {}
-      remData.items.forEach(x => { const k = td + '|' + x.key + '|' + x.when; if (sent.includes(k)) return; sent.push(k); try { new Notification(`دفعة ${x.when}: ${x.name}`, { body: `دفعة رقم ${x.n} بقيمة ${fmt(x.amount)}${x.need > 0 ? ' — المطلوب سداده ' + fmt(x.need) : ' — العميل منتظم'}` }); } catch (e) {} });
-      remData.pub.forEach(x => { const k = td + '|pub|' + x.id; if (sent.includes(k)) return; sent.push(k); try { new Notification(`دفعة ناشر ${psWhen(x.days)}: ${x.name}`, { body: `${fmt(x.amount)} — ${x.date}${x.note ? ' — ' + x.note : ''}`, icon: 'logo.PNG' }); } catch (e) {} });
+      remData.items.forEach((x, i) => { if (read.has(K.items[i])) return; const k = td + '|' + x.key + '|' + x.when; if (sent.includes(k)) return; sent.push(k); try { new Notification(`دفعة ${x.when}: ${x.name}`, { body: `دفعة رقم ${x.n} بقيمة ${fmt(x.amount)}${x.need > 0 ? ' — المطلوب سداده ' + fmt(x.need) : ' — العميل منتظم'}` }); } catch (e) {} });
+      remData.pub.forEach((x, i) => { if (read.has(K.pub[i])) return; const k = td + '|pub|' + x.id; if (sent.includes(k)) return; sent.push(k); try { new Notification(`دفعة ناشر ${psWhen(x.days)}: ${x.name}`, { body: `${fmt(x.amount)} — ${x.date}${x.note ? ' — ' + x.note : ''}`, icon: 'logo.PNG' }); } catch (e) {} });
       lsSet('rem_sent', JSON.stringify(sent));
     }
   } catch (e) { console.warn('bell', e); }
