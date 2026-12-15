@@ -368,6 +368,10 @@ const isAdmin = () => me && me.role === 'admin';
 const isViewer = () => me && me.role === 'viewer';
 const canWrite = () => me && (me.role === 'admin' || me.role === 'staff');
 const canSeeAll = () => me && (me.role === 'admin' || me.role === 'viewer');
+/* آخر قيمة اختارها المستخدم في الفورمات (الترم مثلاً) — تُحفظ لكل مستخدم على حِدة */
+const lastPick = k => lsGet('last_' + k + '_' + ((me && me.id) || ''), '');
+const savePick = (k, v) => { if (v) lsSet('last_' + k + '_' + ((me && me.id) || ''), v); };
+function rememberFields(idp) { ['term', 'pay_method', 'inv_type'].forEach(k => { const el = document.getElementById(idp + '_' + k); if (el) el.addEventListener('change', () => savePick(k, el.value)); }); }
 const roleLabel = r => r === 'admin' ? 'مدير / مالك' : r === 'viewer' ? 'قراءة فقط' : 'موظف إدخال';
 const imgToDataUrl = (file, max = 320) => new Promise((res, rej) => { const fr = new FileReader(); fr.onerror = rej; fr.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/png')); }; im.src = fr.result; }; fr.readAsDataURL(file); });
 
@@ -517,7 +521,7 @@ function salesForm(row, idp) {
    <div><label class="l" for="${id('pay_method')}">طريقة الدفع</label>${pmSel(id('pay_method'), v.pay_method, true)}</div>
    <div id="${id('pendw')}" style="display:none"><label class="chk2"><input type="checkbox" id="${id('pending')}" ${v.is_pending ? 'checked' : ''}> معلقة (نقدى لم يُسدد بعد)</label></div>
    <div><label class="l" for="${id('sale_date')}">التاريخ</label><input id="${id('sale_date')}" type="date" value="${esc(v.sale_date || today())}"></div>
-   <div><label class="l" for="${id('term')}">الترم</label><select id="${id('term')}">${TERMS.map(x => `<option ${((v.term || st.current_term || 'الاول') === x) ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`;
+   <div><label class="l" for="${id('term')}">الترم</label><select id="${id('term')}">${TERMS.map(x => `<option ${((v.term || lastPick('term') || st.current_term || 'الاول') === x) ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`;
 }
 function wireSales(idp, row) {
   const g = k => $('#' + idp + '_' + k); if (!g('inv_type')) return;
@@ -542,11 +546,12 @@ function wirePurch(idp) {
   const upd = () => { const need = num(g('cash_purchases').value) > 0 || num(g('payments').value) > 0, pm = g('pay_method'); pm.disabled = !need; if (!need) pm.value = ''; else if (!pm.value) pm.value = 'نقدى'; };
   ['cash_purchases', 'payments'].forEach(k => g(k).addEventListener('input', upd)); upd();
 }
-function wireForm(ent, idp, row) { if (ent === 'sales') wireSales(idp, row); else if (ent === 'purchases') wirePurch(idp); }
+function wireForm(ent, idp, row) { if (ent === 'sales') wireSales(idp, row); else if (ent === 'purchases') wirePurch(idp); rememberFields(idp); }
 async function readSales(idp) {
   const g = k => $('#' + idp + '_' + k), cash = g('inv_type').value === 'نقدى';
   const rec = { invoice_no: g('invoice_no').value.trim(), customer_id: await resolveRef('sales', g('customer_id').value), inv_type: g('inv_type').value, invoice_value: r2(num(g('invoice_value').value)), commission: r2(num(g('commission').value)), payments: r2(num(g('payments').value)), sale_date: g('sale_date').value, term: g('term').value };
   rec.is_pending = cash && rec.invoice_value > 0 && g('pending').checked; rec.credit = cash ? 0 : r2(num(g('credit').value));
+  savePick('term', rec.term); savePick('inv_type', rec.inv_type);
   if (!rec.sale_date) throw new Error('التاريخ مطلوب');
   if (!rec.invoice_value && !rec.payments && !rec.credit) throw new Error('أدخل قيمة فاتورة أو أجل أو دفعة');
   const needM = rec.payments > 0 || (cash && rec.invoice_value > 0 && !rec.is_pending);
@@ -569,7 +574,7 @@ function formHtml(ent, row, idp) {
     if (t === 'ref') inp = `<input id="${id}" list="${idp}_dl" data-ref="${e.ref}" autocomplete="off" value="${esc(row ? refName(ent, row) : '')}" placeholder="اكتب أو اختر — الجديد يُضاف تلقائياً"><datalist id="${idp}_dl">${S.data[e.ref].map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>`;
     else if (t === 'num') inp = `<input id="${id}" class="num money" inputmode="decimal" value="${v == null || v === '' ? '' : mv(v)}" placeholder="0">`;
     else if (t === 'date') inp = `<input id="${id}" type="date" value="${esc(v || today())}">`;
-    else if (t === 'term') inp = `<select id="${id}">${TERMS.map(x => `<option ${((v || st.current_term || 'الاول') === x) ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+    else if (t === 'term') inp = `<select id="${id}">${TERMS.map(x => `<option ${((v || lastPick('term') || st.current_term || 'الاول') === x) ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
     else if (t === 'pm') inp = pmSel(id, v);
     else if (t === 'pm0') inp = pmSel(id, v, true);
     else if (t === 'cat') inp = `<input id="${id}" list="${idp}_cat" value="${esc(v || '')}" placeholder="مثال: شحن"><datalist id="${idp}_cat">${CATS.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
@@ -1436,7 +1441,7 @@ async function pagePayments(kind) {
      <div><label class="l">المبلغ</label><input class="num money" id="pf_a" inputmode="decimal" placeholder="0"></div>
      ${isC ? '<div><label class="l">رقم الإيصال (اختياري — يُكتب التاريخ تلقائياً)</label><input id="pf_r"></div>' : ''}
      <div><label class="l">طريقة الدفع</label>${pmSel('pf_m')}</div>
-     <div><label class="l">الترم</label><select id="pf_t">${TERMS.map(t => `<option ${(st.current_term || 'الاول') === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div><div class="sp"></div><button class="btn" id="pfAdd">💾 حفظ الدفعة</button></div>
+     <div><label class="l">الترم</label><select id="pf_t">${TERMS.map(t => `<option ${(lastPick('term') || st.current_term || 'الاول') === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div><div class="sp"></div><button class="btn" id="pfAdd">💾 حفظ الدفعة</button></div>
    <div class="card"><div class="tabs noprint"><button data-tab="det" class="${gs.tab === 'det' ? 'on' : ''}">التفصيلي</button><button data-tab="sum" class="${gs.tab === 'sum' ? 'on' : ''}">ملخص لكل ${isC ? 'عميل' : 'ناشر'}</button></div>
      <div class="row noprint"><div><label class="l">بحث</label><input id="pq" value="${esc(gs.q)}" placeholder="الاسم${isC ? ' أو رقم الإيصال' : ''}"></div><div class="fit"><label class="l">من</label><input type="date" id="pfr" value="${esc(gs.from)}"></div><div class="fit"><label class="l">إلى</label><input type="date" id="pto" value="${esc(gs.to)}"></div><div class="fit"><label class="l">الترم</label><select id="ptm"><option value="">الكل</option>${TERMS.map(t => `<option ${gs.term === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="fit"><label class="l">طريقة الدفع</label><select id="ppm"><option value="">الكل</option>${PMS.map(x => `<option ${gs.pm === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div><div class="fit"><button class="btn gh" id="pcsv">⬇️ CSV</button> <button class="btn gh" id="pprint">🖨️ طباعة</button></div></div><div class="sp"></div><div id="paybox"></div></div>`;
   const draw = () => {
@@ -1604,7 +1609,7 @@ async function pageAdjustments() {
      <div><label class="l">${isC ? 'اسم العميل' : 'اسم الناشر'}</label><input id="af_n" list="af_dl" data-ref="${isC ? 'customers' : 'publishers'}" autocomplete="off" placeholder="اكتب أو اختر — الجديد يُضاف تلقائياً"><datalist id="af_dl">${S.data[isC ? 'customers' : 'publishers'].map(x => `<option value="${esc(x.name)}">`).join('')}</datalist></div>
      <div><label class="l">نوع التسوية</label><select id="af_k"><option value="drawn">${DIR.drawn}</option><option value="paid">${DIR.paid}</option></select></div>
      <div><label class="l">المبلغ</label><input class="num money" id="af_a" inputmode="decimal" placeholder="0"></div>
-     <div><label class="l">الترم</label><select id="af_t">${TERMS.map(t => `<option ${(st.current_term || 'الاول') === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+     <div><label class="l">الترم</label><select id="af_t">${TERMS.map(t => `<option ${(lastPick('term') || st.current_term || 'الاول') === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
      <div style="grid-column:span 2"><label class="l">بيان / ملاحظة (مثال: عمولة)</label><input id="af_o"></div></div><div class="sp"></div><button class="btn" id="afAdd">💾 حفظ التسوية</button><div class="sp"></div></div>
    <div class="row noprint"><div><label class="l">بحث</label><input id="aq" value="${esc(gs.q)}"></div><div class="fit"><label class="l">من</label><input type="date" id="afr" value="${esc(gs.from)}"></div><div class="fit"><label class="l">إلى</label><input type="date" id="ato" value="${esc(gs.to)}"></div><div class="fit"><label class="l">الترم</label><select id="atm"><option value="">الكل</option>${TERMS.map(t => `<option ${gs.term === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="fit"><button class="btn gh" id="aprint">🖨️ طباعة</button></div></div><div class="sp"></div><div id="abox"></div></div>`;
   const draw = () => {
