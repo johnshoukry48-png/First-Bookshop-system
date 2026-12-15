@@ -1,214 +1,391 @@
 -- =====================================================================
---  نظام محاسبة المكتبة (First - Bookshop) — مخطط قاعدة بيانات Supabase
---  شغّل هذا الملف كاملاً مرة واحدة من: Supabase ▸ SQL Editor ▸ New query
+-- First-Bookshop-System — live schema snapshot
+-- Supabase project piazsgeafoltwcialifs, generated from pg_catalog
+-- on 2026-12-15. Structure only, no data.
+--
+-- Contents: 16 tables, 13 sequences, 54 constraints (PK/FK/CHECK),
+-- 9 indexes, RLS enabled on all 16 tables, 44 policies, 9 SQL functions,
+-- 17 triggers, table grants for anon/authenticated/service_role.
+--
+-- Run this against an EMPTY project to rebuild the structure. It is not
+-- idempotent: every object is created unconditionally.
 -- =====================================================================
 
--- ---------- 1) المستخدمون والأدوار ----------
-create table if not exists public.profiles (
-  id          uuid primary key references auth.users(id) on delete cascade,
-  email       text,
-  full_name   text default '',
-  role        text not null default 'staff' check (role in ('admin','staff','viewer')),
-  active      boolean not null default true,
-  created_at  timestamptz not null default now()
+CREATE TABLE public.adjustments (
+  id bigint NOT NULL,
+  kind text NOT NULL,
+  customer_id bigint,
+  publisher_id bigint,
+  direction text NOT NULL,
+  amount numeric(14,2) NOT NULL DEFAULT 0,
+  adj_date date NOT NULL DEFAULT CURRENT_DATE,
+  term text NOT NULL DEFAULT 'الاول'::text,
+  note text DEFAULT ''::text,
+  created_by uuid DEFAULT auth.uid(),
+  created_at timestamp with time zone NOT NULL DEFAULT now()
 );
-
-create or replace function public.is_admin() returns boolean
-language sql stable security definer set search_path = public as $$
-  select coalesce((select role = 'admin' and active from public.profiles where id = auth.uid()), false);
-$$;
-
--- حساب القراءة فقط (viewer): يقرأ كل شيء ولا يكتب أي شيء
-create or replace function public.can_read_all() returns boolean
-language sql stable security definer set search_path = public as $$
+CREATE TABLE public.app_settings (
+  key text NOT NULL,
+  value text NOT NULL
+);
+CREATE TABLE public.audit_log (
+  id bigint NOT NULL,
+  at timestamp with time zone NOT NULL DEFAULT now(),
+  user_id uuid DEFAULT auth.uid(),
+  table_name text,
+  action text,
+  row_id text,
+  old_data jsonb,
+  new_data jsonb
+);
+CREATE TABLE public.customer_returns (
+  id bigint NOT NULL,
+  customer_id bigint NOT NULL,
+  term text NOT NULL DEFAULT 'الاول'::text,
+  amount numeric(14,2) NOT NULL DEFAULT 0,
+  return_date date NOT NULL DEFAULT CURRENT_DATE,
+  note text DEFAULT ''::text,
+  created_by uuid DEFAULT auth.uid(),
+  created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+CREATE TABLE public.customers (
+  id bigint NOT NULL,
+  name text NOT NULL,
+  type text NOT NULL DEFAULT 'اجل'::text,
+  credit_limit numeric(14,2),
+  show_in_balances boolean NOT NULL DEFAULT true,
+  created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+CREATE TABLE public.expenses (
+  id bigint NOT NULL,
+  category text NOT NULL DEFAULT 'أخرى'::text,
+  amount numeric(14,2) NOT NULL DEFAULT 0,
+  description text DEFAULT ''::text,
+  expense_date date NOT NULL DEFAULT CURRENT_DATE,
+  period text,
+  created_by uuid DEFAULT auth.uid(),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  pay_method text NOT NULL DEFAULT 'نقدى'::text
+);
+CREATE TABLE public.installments (
+  id bigint NOT NULL,
+  customer_id bigint NOT NULL,
+  seq integer NOT NULL DEFAULT 1,
+  due_date date NOT NULL,
+  amount numeric(14,2) NOT NULL DEFAULT 0,
+  note text DEFAULT ''::text,
+  created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+CREATE TABLE public.pending_items (
+  id bigint NOT NULL,
+  month text NOT NULL,
+  label text NOT NULL,
+  kind text NOT NULL DEFAULT 'أخرى'::text,
+  amount numeric(14,2) NOT NULL DEFAULT 0,
+  carry boolean NOT NULL DEFAULT true,
+  settled boolean NOT NULL DEFAULT false,
+  settled_month text,
+  sale_id bigint
+);
+CREATE TABLE public.profiles (
+  id uuid NOT NULL,
+  email text,
+  full_name text DEFAULT ''::text,
+  role text NOT NULL DEFAULT 'staff'::text,
+  active boolean NOT NULL DEFAULT true,
+  created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+CREATE TABLE public.pub_schedule (
+  id bigint NOT NULL,
+  publisher_id bigint NOT NULL,
+  due_date date NOT NULL,
+  amount numeric(14,2) NOT NULL DEFAULT 0,
+  note text DEFAULT ''::text,
+  paid boolean NOT NULL DEFAULT false,
+  paid_date date,
+  created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+CREATE TABLE public.publisher_returns (
+  id bigint NOT NULL,
+  publisher_id bigint NOT NULL,
+  term text NOT NULL DEFAULT 'الاول'::text,
+  amount numeric(14,2) NOT NULL DEFAULT 0,
+  return_date date NOT NULL DEFAULT CURRENT_DATE,
+  note text DEFAULT ''::text,
+  created_by uuid DEFAULT auth.uid(),
+  created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+CREATE TABLE public.publishers (
+  id bigint NOT NULL,
+  name text NOT NULL,
+  show_in_balances boolean NOT NULL DEFAULT true,
+  created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+CREATE TABLE public.purchases (
+  id bigint NOT NULL,
+  publisher_id bigint NOT NULL,
+  cash_purchases numeric(14,2) NOT NULL DEFAULT 0,
+  credit_purchases numeric(14,2) NOT NULL DEFAULT 0,
+  payments numeric(14,2) NOT NULL DEFAULT 0,
+  purchase_date date NOT NULL DEFAULT CURRENT_DATE,
+  term text NOT NULL DEFAULT 'الاول'::text,
+  period text,
+  source text DEFAULT 'app'::text,
+  created_by uuid DEFAULT auth.uid(),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  pay_method text DEFAULT ''::text
+);
+CREATE TABLE public.push_subscriptions (
+  id bigint NOT NULL,
+  user_id uuid NOT NULL,
+  endpoint text NOT NULL,
+  p256dh text NOT NULL,
+  auth text NOT NULL,
+  ua text DEFAULT ''::text,
+  created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+CREATE TABLE public.sales (
+  id bigint NOT NULL,
+  invoice_no text NOT NULL DEFAULT ''::text,
+  customer_id bigint NOT NULL,
+  invoice_value numeric(14,2) NOT NULL DEFAULT 0,
+  commission numeric(14,2) NOT NULL DEFAULT 0,
+  credit numeric(14,2) NOT NULL DEFAULT 0,
+  payments numeric(14,2) NOT NULL DEFAULT 0,
+  sale_date date NOT NULL DEFAULT CURRENT_DATE,
+  term text NOT NULL DEFAULT 'الاول'::text,
+  period text,
+  source text DEFAULT 'app'::text,
+  created_by uuid DEFAULT auth.uid(),
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  pay_method text DEFAULT ''::text,
+  inv_type text NOT NULL DEFAULT 'اجل'::text,
+  is_pending boolean NOT NULL DEFAULT false
+);
+CREATE TABLE public.treasury_months (
+  month text NOT NULL,
+  opening_override numeric(14,2),
+  cash_box numeric(14,2) NOT NULL DEFAULT 0,
+  drawer numeric(14,2) NOT NULL DEFAULT 0,
+  post numeric(14,2) NOT NULL DEFAULT 0,
+  bank numeric(14,2) NOT NULL DEFAULT 0
+);
+CREATE SEQUENCE public.adjustments_id_seq;
+CREATE SEQUENCE public.audit_log_id_seq;
+CREATE SEQUENCE public.customer_returns_id_seq;
+CREATE SEQUENCE public.customers_id_seq;
+CREATE SEQUENCE public.expenses_id_seq;
+CREATE SEQUENCE public.installments_id_seq;
+CREATE SEQUENCE public.pending_items_id_seq;
+CREATE SEQUENCE public.pub_schedule_id_seq;
+CREATE SEQUENCE public.publisher_returns_id_seq;
+CREATE SEQUENCE public.publishers_id_seq;
+CREATE SEQUENCE public.purchases_id_seq;
+CREATE SEQUENCE public.push_subscriptions_id_seq;
+CREATE SEQUENCE public.sales_id_seq;
+ALTER TABLE public.adjustments ADD CONSTRAINT adjustments_check CHECK ((((kind = 'c'::text) AND (customer_id IS NOT NULL) AND (publisher_id IS NULL)) OR ((kind = 'p'::text) AND (publisher_id IS NOT NULL) AND (customer_id IS NULL))));
+ALTER TABLE public.adjustments ADD CONSTRAINT adjustments_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
+ALTER TABLE public.adjustments ADD CONSTRAINT adjustments_customer_id_fkey FOREIGN KEY (customer_id) REFERENCES customers(id);
+ALTER TABLE public.adjustments ADD CONSTRAINT adjustments_direction_check CHECK ((direction = ANY (ARRAY['paid'::text, 'drawn'::text])));
+ALTER TABLE public.adjustments ADD CONSTRAINT adjustments_kind_check CHECK ((kind = ANY (ARRAY['c'::text, 'p'::text])));
+ALTER TABLE public.adjustments ADD CONSTRAINT adjustments_pkey PRIMARY KEY (id);
+ALTER TABLE public.adjustments ADD CONSTRAINT adjustments_publisher_id_fkey FOREIGN KEY (publisher_id) REFERENCES publishers(id);
+ALTER TABLE public.adjustments ADD CONSTRAINT adjustments_term_check CHECK ((term = ANY (ARRAY['الاول'::text, 'الثانى'::text])));
+ALTER TABLE public.app_settings ADD CONSTRAINT app_settings_pkey PRIMARY KEY (key);
+ALTER TABLE public.audit_log ADD CONSTRAINT audit_log_pkey PRIMARY KEY (id);
+ALTER TABLE public.customer_returns ADD CONSTRAINT customer_returns_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
+ALTER TABLE public.customer_returns ADD CONSTRAINT customer_returns_customer_id_fkey FOREIGN KEY (customer_id) REFERENCES customers(id);
+ALTER TABLE public.customer_returns ADD CONSTRAINT customer_returns_pkey PRIMARY KEY (id);
+ALTER TABLE public.customer_returns ADD CONSTRAINT customer_returns_term_check CHECK ((term = ANY (ARRAY['الاول'::text, 'الثانى'::text])));
+ALTER TABLE public.customers ADD CONSTRAINT customers_name_key UNIQUE (name);
+ALTER TABLE public.customers ADD CONSTRAINT customers_pkey PRIMARY KEY (id);
+ALTER TABLE public.customers ADD CONSTRAINT customers_type_check CHECK ((type = ANY (ARRAY['اجل'::text, 'نقدى'::text])));
+ALTER TABLE public.expenses ADD CONSTRAINT expenses_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
+ALTER TABLE public.expenses ADD CONSTRAINT expenses_pay_method_check CHECK ((pay_method = ANY (ARRAY['نقدى'::text, 'بنك'::text, 'بريد'::text])));
+ALTER TABLE public.expenses ADD CONSTRAINT expenses_pkey PRIMARY KEY (id);
+ALTER TABLE public.installments ADD CONSTRAINT installments_amount_check CHECK ((amount >= (0)::numeric));
+ALTER TABLE public.installments ADD CONSTRAINT installments_customer_id_fkey FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE;
+ALTER TABLE public.installments ADD CONSTRAINT installments_pkey PRIMARY KEY (id);
+ALTER TABLE public.pending_items ADD CONSTRAINT pending_items_month_fkey FOREIGN KEY (month) REFERENCES treasury_months(month) ON DELETE CASCADE;
+ALTER TABLE public.pending_items ADD CONSTRAINT pending_items_pkey PRIMARY KEY (id);
+ALTER TABLE public.pending_items ADD CONSTRAINT pending_items_sale_id_fkey FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE CASCADE;
+ALTER TABLE public.profiles ADD CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.profiles ADD CONSTRAINT profiles_pkey PRIMARY KEY (id);
+ALTER TABLE public.profiles ADD CONSTRAINT profiles_role_check CHECK ((role = ANY (ARRAY['admin'::text, 'staff'::text, 'viewer'::text])));
+ALTER TABLE public.pub_schedule ADD CONSTRAINT pub_schedule_amount_check CHECK ((amount >= (0)::numeric));
+ALTER TABLE public.pub_schedule ADD CONSTRAINT pub_schedule_pkey PRIMARY KEY (id);
+ALTER TABLE public.pub_schedule ADD CONSTRAINT pub_schedule_publisher_id_fkey FOREIGN KEY (publisher_id) REFERENCES publishers(id) ON DELETE CASCADE;
+ALTER TABLE public.publisher_returns ADD CONSTRAINT publisher_returns_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
+ALTER TABLE public.publisher_returns ADD CONSTRAINT publisher_returns_pkey PRIMARY KEY (id);
+ALTER TABLE public.publisher_returns ADD CONSTRAINT publisher_returns_publisher_id_fkey FOREIGN KEY (publisher_id) REFERENCES publishers(id);
+ALTER TABLE public.publisher_returns ADD CONSTRAINT publisher_returns_term_check CHECK ((term = ANY (ARRAY['الاول'::text, 'الثانى'::text])));
+ALTER TABLE public.publishers ADD CONSTRAINT publishers_name_key UNIQUE (name);
+ALTER TABLE public.publishers ADD CONSTRAINT publishers_pkey PRIMARY KEY (id);
+ALTER TABLE public.purchases ADD CONSTRAINT purchases_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
+ALTER TABLE public.purchases ADD CONSTRAINT purchases_pay_method_check CHECK ((pay_method = ANY (ARRAY[''::text, 'نقدى'::text, 'بنك'::text, 'بريد'::text])));
+ALTER TABLE public.purchases ADD CONSTRAINT purchases_pkey PRIMARY KEY (id);
+ALTER TABLE public.purchases ADD CONSTRAINT purchases_publisher_id_fkey FOREIGN KEY (publisher_id) REFERENCES publishers(id);
+ALTER TABLE public.purchases ADD CONSTRAINT purchases_term_check CHECK ((term = ANY (ARRAY['الاول'::text, 'الثانى'::text])));
+ALTER TABLE public.push_subscriptions ADD CONSTRAINT push_subscriptions_endpoint_key UNIQUE (endpoint);
+ALTER TABLE public.push_subscriptions ADD CONSTRAINT push_subscriptions_pkey PRIMARY KEY (id);
+ALTER TABLE public.push_subscriptions ADD CONSTRAINT push_subscriptions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE public.sales ADD CONSTRAINT sales_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id);
+ALTER TABLE public.sales ADD CONSTRAINT sales_customer_id_fkey FOREIGN KEY (customer_id) REFERENCES customers(id);
+ALTER TABLE public.sales ADD CONSTRAINT sales_inv_type_check CHECK ((inv_type = ANY (ARRAY['اجل'::text, 'نقدى'::text])));
+ALTER TABLE public.sales ADD CONSTRAINT sales_pay_method_check CHECK ((pay_method = ANY (ARRAY[''::text, 'نقدى'::text, 'بنك'::text, 'بريد'::text])));
+ALTER TABLE public.sales ADD CONSTRAINT sales_pkey PRIMARY KEY (id);
+ALTER TABLE public.sales ADD CONSTRAINT sales_term_check CHECK ((term = ANY (ARRAY['الاول'::text, 'الثانى'::text])));
+ALTER TABLE public.treasury_months ADD CONSTRAINT treasury_months_month_check CHECK ((month ~ '^\d{4}-\d{2}$'::text));
+ALTER TABLE public.treasury_months ADD CONSTRAINT treasury_months_pkey PRIMARY KEY (month);
+CREATE INDEX idx_adj_cust ON public.adjustments USING btree (customer_id);
+CREATE INDEX idx_adj_pub ON public.adjustments USING btree (publisher_id);
+CREATE INDEX idx_exp_period ON public.expenses USING btree (period);
+CREATE INDEX idx_inst_cust ON public.installments USING btree (customer_id);
+CREATE INDEX idx_pubsch_due ON public.pub_schedule USING btree (due_date) WHERE (NOT paid);
+CREATE INDEX idx_purch_period ON public.purchases USING btree (period);
+CREATE INDEX idx_purch_pub ON public.purchases USING btree (publisher_id);
+CREATE INDEX idx_sales_cust ON public.sales USING btree (customer_id);
+CREATE INDEX idx_sales_period ON public.sales USING btree (period);
+ALTER TABLE public.adjustments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.app_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.customer_returns ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.customers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.expenses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.installments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pending_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pub_schedule ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.publisher_returns ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.publishers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.purchases ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.push_subscriptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.sales ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.treasury_months ENABLE ROW LEVEL SECURITY;
+CREATE POLICY p_adjustments_all ON public.adjustments AS PERMISSIVE FOR ALL TO public USING (is_admin()) WITH CHECK (is_admin());
+CREATE POLICY p_adjustments_view ON public.adjustments AS PERMISSIVE FOR SELECT TO public USING (can_read_all());
+CREATE POLICY p_audit_sel ON public.audit_log AS PERMISSIVE FOR SELECT TO public USING (can_read_all());
+CREATE POLICY p_customer_returns_del ON public.customer_returns AS PERMISSIVE FOR DELETE TO public USING ((is_admin() OR (is_writer() AND (created_by = auth.uid()) AND (created_at > (now() - '24:00:00'::interval)))));
+CREATE POLICY p_customer_returns_ins ON public.customer_returns AS PERMISSIVE FOR INSERT TO public WITH CHECK ((is_admin() OR (is_writer() AND (created_by = auth.uid()))));
+CREATE POLICY p_customer_returns_sel ON public.customer_returns AS PERMISSIVE FOR SELECT TO public USING ((can_read_all() OR (is_writer() AND (created_by = auth.uid()))));
+CREATE POLICY p_customer_returns_upd ON public.customer_returns AS PERMISSIVE FOR UPDATE TO public USING ((is_admin() OR (is_writer() AND (created_by = auth.uid()) AND (created_at > (now() - '24:00:00'::interval))))) WITH CHECK ((is_admin() OR (created_by = auth.uid())));
+CREATE POLICY p_customers_del ON public.customers AS PERMISSIVE FOR DELETE TO public USING (is_admin());
+CREATE POLICY p_customers_ins ON public.customers AS PERMISSIVE FOR INSERT TO public WITH CHECK (is_writer());
+CREATE POLICY p_customers_sel ON public.customers AS PERMISSIVE FOR SELECT TO public USING (is_active_user());
+CREATE POLICY p_customers_upd ON public.customers AS PERMISSIVE FOR UPDATE TO public USING (is_admin()) WITH CHECK (is_admin());
+CREATE POLICY p_expenses_del ON public.expenses AS PERMISSIVE FOR DELETE TO public USING ((is_admin() OR (is_writer() AND (created_by = auth.uid()) AND (created_at > (now() - '24:00:00'::interval)))));
+CREATE POLICY p_expenses_ins ON public.expenses AS PERMISSIVE FOR INSERT TO public WITH CHECK ((is_admin() OR (is_writer() AND (created_by = auth.uid()))));
+CREATE POLICY p_expenses_sel ON public.expenses AS PERMISSIVE FOR SELECT TO public USING ((can_read_all() OR (is_writer() AND (created_by = auth.uid()))));
+CREATE POLICY p_expenses_upd ON public.expenses AS PERMISSIVE FOR UPDATE TO public USING ((is_admin() OR (is_writer() AND (created_by = auth.uid()) AND (created_at > (now() - '24:00:00'::interval))))) WITH CHECK ((is_admin() OR (created_by = auth.uid())));
+CREATE POLICY p_inst_all ON public.installments AS PERMISSIVE FOR ALL TO public USING (is_admin()) WITH CHECK (is_admin());
+CREATE POLICY p_inst_view ON public.installments AS PERMISSIVE FOR SELECT TO public USING (can_read_all());
+CREATE POLICY p_pending_items_all ON public.pending_items AS PERMISSIVE FOR ALL TO public USING (is_admin()) WITH CHECK (is_admin());
+CREATE POLICY p_pending_items_ins ON public.pending_items AS PERMISSIVE FOR INSERT TO public WITH CHECK (is_writer());
+CREATE POLICY p_pending_items_view ON public.pending_items AS PERMISSIVE FOR SELECT TO public USING (can_read_all());
+CREATE POLICY p_prof_sel ON public.profiles AS PERMISSIVE FOR SELECT TO public USING (((id = auth.uid()) OR is_admin()));
+CREATE POLICY p_prof_upd ON public.profiles AS PERMISSIVE FOR UPDATE TO public USING (is_admin()) WITH CHECK (is_admin());
+CREATE POLICY p_publisher_returns_del ON public.publisher_returns AS PERMISSIVE FOR DELETE TO public USING ((is_admin() OR (is_writer() AND (created_by = auth.uid()) AND (created_at > (now() - '24:00:00'::interval)))));
+CREATE POLICY p_publisher_returns_ins ON public.publisher_returns AS PERMISSIVE FOR INSERT TO public WITH CHECK ((is_admin() OR (is_writer() AND (created_by = auth.uid()))));
+CREATE POLICY p_publisher_returns_sel ON public.publisher_returns AS PERMISSIVE FOR SELECT TO public USING ((can_read_all() OR (is_writer() AND (created_by = auth.uid()))));
+CREATE POLICY p_publisher_returns_upd ON public.publisher_returns AS PERMISSIVE FOR UPDATE TO public USING ((is_admin() OR (is_writer() AND (created_by = auth.uid()) AND (created_at > (now() - '24:00:00'::interval))))) WITH CHECK ((is_admin() OR (created_by = auth.uid())));
+CREATE POLICY p_publishers_del ON public.publishers AS PERMISSIVE FOR DELETE TO public USING (is_admin());
+CREATE POLICY p_publishers_ins ON public.publishers AS PERMISSIVE FOR INSERT TO public WITH CHECK (is_writer());
+CREATE POLICY p_publishers_sel ON public.publishers AS PERMISSIVE FOR SELECT TO public USING (is_active_user());
+CREATE POLICY p_publishers_upd ON public.publishers AS PERMISSIVE FOR UPDATE TO public USING (is_admin()) WITH CHECK (is_admin());
+CREATE POLICY p_pubsch_all ON public.pub_schedule AS PERMISSIVE FOR ALL TO public USING (is_admin()) WITH CHECK (is_admin());
+CREATE POLICY p_purchases_del ON public.purchases AS PERMISSIVE FOR DELETE TO public USING ((is_admin() OR (is_writer() AND (created_by = auth.uid()) AND (created_at > (now() - '24:00:00'::interval)))));
+CREATE POLICY p_purchases_ins ON public.purchases AS PERMISSIVE FOR INSERT TO public WITH CHECK ((is_admin() OR (is_writer() AND (created_by = auth.uid()))));
+CREATE POLICY p_purchases_sel ON public.purchases AS PERMISSIVE FOR SELECT TO public USING ((can_read_all() OR (is_writer() AND (created_by = auth.uid()))));
+CREATE POLICY p_purchases_upd ON public.purchases AS PERMISSIVE FOR UPDATE TO public USING ((is_admin() OR (is_writer() AND (created_by = auth.uid()) AND (created_at > (now() - '24:00:00'::interval))))) WITH CHECK ((is_admin() OR (created_by = auth.uid())));
+CREATE POLICY p_push_own ON public.push_subscriptions AS PERMISSIVE FOR ALL TO public USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+CREATE POLICY p_sales_del ON public.sales AS PERMISSIVE FOR DELETE TO public USING ((is_admin() OR (is_writer() AND (created_by = auth.uid()) AND (created_at > (now() - '24:00:00'::interval)))));
+CREATE POLICY p_sales_ins ON public.sales AS PERMISSIVE FOR INSERT TO public WITH CHECK ((is_admin() OR (is_writer() AND (created_by = auth.uid()))));
+CREATE POLICY p_sales_sel ON public.sales AS PERMISSIVE FOR SELECT TO public USING ((can_read_all() OR (is_writer() AND (created_by = auth.uid()))));
+CREATE POLICY p_sales_upd ON public.sales AS PERMISSIVE FOR UPDATE TO public USING ((is_admin() OR (is_writer() AND (created_by = auth.uid()) AND (created_at > (now() - '24:00:00'::interval))))) WITH CHECK ((is_admin() OR (created_by = auth.uid())));
+CREATE POLICY p_set_mod ON public.app_settings AS PERMISSIVE FOR ALL TO public USING (is_admin()) WITH CHECK (is_admin());
+CREATE POLICY p_set_sel ON public.app_settings AS PERMISSIVE FOR SELECT TO public USING (is_active_user());
+CREATE POLICY p_treasury_months_all ON public.treasury_months AS PERMISSIVE FOR ALL TO public USING (is_admin()) WITH CHECK (is_admin());
+CREATE POLICY p_treasury_months_view ON public.treasury_months AS PERMISSIVE FOR SELECT TO public USING (can_read_all());
+CREATE OR REPLACE FUNCTION public.can_read_all()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
   select coalesce((select role in ('admin','viewer') and active from public.profiles where id = auth.uid()), false);
-$$;
-create or replace function public.is_writer() returns boolean
-language sql stable security definer set search_path = public as $$
-  select coalesce((select role in ('admin','staff') and active from public.profiles where id = auth.uid()), false);
-$$;
+$function$
 
-create or replace function public.is_active_user() returns boolean
-language sql stable security definer set search_path = public as $$
-  select coalesce((select active from public.profiles where id = auth.uid()), false);
-$$;
+CREATE OR REPLACE FUNCTION public.fill_invoice_no()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if coalesce(new.invoice_no, '') = '' and coalesce(new.invoice_value, 0) <> 0 then
+    perform pg_advisory_xact_lock(7301);
+    new.invoice_no := public.next_invoice_no()::text;
+  end if;
+  return new;
+end $function$
 
--- إنشاء ملف تعريف تلقائياً لكل مستخدم جديد (الدور الافتراضي: موظف)
-create or replace function public.handle_new_user() returns trigger
-language plpgsql security definer set search_path = public as $$
+CREATE OR REPLACE FUNCTION public.fill_period()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+begin
+  if tg_table_name = 'sales' and new.period is null then new.period := to_char(new.sale_date,'YYYY-MM'); end if;
+  if tg_table_name = 'purchases' and new.period is null then new.period := to_char(new.purchase_date,'YYYY-MM'); end if;
+  if tg_table_name = 'expenses' and new.period is null then new.period := to_char(new.expense_date,'YYYY-MM'); end if;
+  return new;
+end $function$
+
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
 begin
   insert into public.profiles (id, email, full_name)
   values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name', ''))
   on conflict (id) do nothing;
   return new;
-end $$;
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function public.handle_new_user();
+end $function$
 
--- ترقية للنسخ القديمة: السماح بدور viewer
-alter table public.profiles drop constraint if exists profiles_role_check;
-alter table public.profiles add constraint profiles_role_check check (role in ('admin','staff','viewer'));
+CREATE OR REPLACE FUNCTION public.is_active_user()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce((select active from public.profiles where id = auth.uid()), false);
+$function$
 
--- ---------- 2) القوائم الأساسية ----------
-create table if not exists public.customers (
-  id           bigint generated always as identity primary key,
-  name         text not null unique,
-  type         text not null default 'اجل' check (type in ('اجل','نقدى')),
-  credit_limit numeric(14,2),                       -- الحد الائتماني (ورقة ارصدة العملاء ▸ Credit)
-  show_in_balances boolean not null default true,   -- false = مخفي في الجدول المحوري بملف Excel
-  created_at   timestamptz not null default now()
-);
-create table if not exists public.publishers (
-  id         bigint generated always as identity primary key,
-  name       text not null unique,
-  show_in_balances boolean not null default true,
-  created_at timestamptz not null default now()
-);
+CREATE OR REPLACE FUNCTION public.is_admin()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce((select role = 'admin' and active from public.profiles where id = auth.uid()), false);
+$function$
 
--- ---------- 3) الحركات ----------
--- المبيعات  (جداول July / Aug / ... في ورقتي مبيعات_1 و مبيعات_2 + جدول DS للأرصدة الافتتاحية)
-create table if not exists public.sales (
-  id            bigint generated always as identity primary key,
-  invoice_no    text not null default '',
-  customer_id   bigint not null references public.customers(id),
-  invoice_value numeric(14,2) not null default 0,   -- قيمة الفاتورة
-  commission    numeric(14,2) not null default 0,   -- العمولة
-  credit        numeric(14,2) not null default 0,   -- الاجل  (= قيمة الفاتورة − العمولة للعميل الآجل)
-  payments      numeric(14,2) not null default 0,   -- الدفعات
-  sale_date     date not null default current_date,
-  term          text not null default 'الاول' check (term in ('الاول','الثانى')),
-  period        text,                               -- الشهر المحاسبي YYYY-MM
-  source        text default 'app',
-  created_by    uuid default auth.uid() references auth.users(id),
-  created_at    timestamptz not null default now()
-);
--- المشتريات (جداول JulP / AugP / ... + جدول DP)
-create table if not exists public.purchases (
-  id               bigint generated always as identity primary key,
-  publisher_id     bigint not null references public.publishers(id),
-  cash_purchases   numeric(14,2) not null default 0, -- مشتريات نقدى
-  credit_purchases numeric(14,2) not null default 0, -- مشتريات اجل (= المسحوبات)
-  payments         numeric(14,2) not null default 0, -- دفعات ناشرين
-  purchase_date    date not null default current_date,
-  term             text not null default 'الاول' check (term in ('الاول','الثانى')),
-  period           text,
-  source           text default 'app',
-  created_by       uuid default auth.uid() references auth.users(id),
-  created_at       timestamptz not null default now()
-);
--- المصروفات (جداول الخزنة: البند / المبلغ / بيان / التاريخ)
-create table if not exists public.expenses (
-  id           bigint generated always as identity primary key,
-  category     text not null default 'أخرى',
-  amount       numeric(14,2) not null default 0,
-  description  text default '',
-  expense_date date not null default current_date,
-  period       text,
-  created_by   uuid default auth.uid() references auth.users(id),
-  created_at   timestamptz not null default now()
-);
--- مرتجعات العملاء / الناشرين
-create table if not exists public.customer_returns (
-  id          bigint generated always as identity primary key,
-  customer_id bigint not null references public.customers(id),
-  term        text not null default 'الاول' check (term in ('الاول','الثانى')),
-  amount      numeric(14,2) not null default 0,
-  return_date date not null default current_date,
-  note        text default '',
-  created_by  uuid default auth.uid() references auth.users(id),
-  created_at  timestamptz not null default now()
-);
-create table if not exists public.publisher_returns (
-  id           bigint generated always as identity primary key,
-  publisher_id bigint not null references public.publishers(id),
-  term         text not null default 'الاول' check (term in ('الاول','الثانى')),
-  amount       numeric(14,2) not null default 0,
-  return_date  date not null default current_date,
-  note         text default '',
-  created_by   uuid default auth.uid() references auth.users(id),
-  created_at   timestamptz not null default now()
-);
+CREATE OR REPLACE FUNCTION public.is_writer()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce((select role in ('admin','staff') and active from public.profiles where id = auth.uid()), false);
+$function$
 
--- ---------- 4) الخزنة الشهرية ----------
-create table if not exists public.treasury_months (
-  month            text primary key check (month ~ '^\d{4}-\d{2}$'),
-  opening_override numeric(14,2),     -- "خزينة قديمة" لأول شهر فقط؛ بقية الأشهر تُرحَّل تلقائياً من إغلاق الشهر السابق
-  cash_box         numeric(14,2) not null default 0,  -- خزنة نقدى
-  drawer           numeric(14,2) not null default 0,  -- الدرج
-  post             numeric(14,2) not null default 0,  -- البريد
-  bank             numeric(14,2) not null default 0   -- البنك
-);
-create table if not exists public.pending_items (       -- المعلق: فواتير نقدى لم تسدد / سلف (تُحتسب كمبلغ موجود)
-  id            bigint generated always as identity primary key,
-  month         text not null references public.treasury_months(month) on delete cascade,
-  label         text not null,
-  kind          text not null default 'أخرى',   -- فاتورة نقدى لم تسدد | سلفة | أخرى
-  amount        numeric(14,2) not null default 0,   -- يُدخل موجباً: يقلّل العجز / يزيد الجرد
-  carry         boolean not null default true,      -- يُرحَّل للأشهر التالية حتى السداد
-  settled       boolean not null default false,
-  settled_month text                                -- شهر السداد (لا يُحتسب فيه ولا بعده)
-);
-
--- ---------- 4.5) طريقة الدفع + تسويات الحساب (v4) ----------
-alter table public.sales     add column if not exists pay_method text default '';
-alter table public.purchases add column if not exists pay_method text default '';
-alter table public.expenses  add column if not exists pay_method text not null default 'نقدى';
--- طريقة الدفع تبقى فارغة للفاتورة الآجلة التي لا دفعة فيها
-alter table public.sales     alter column pay_method drop not null; alter table public.sales     alter column pay_method set default '';
-alter table public.purchases alter column pay_method drop not null; alter table public.purchases alter column pay_method set default '';
-alter table public.sales     drop constraint if exists sales_pay_method_check;
-alter table public.sales     add constraint sales_pay_method_check check (pay_method in ('','نقدى','بنك','بريد'));
-alter table public.purchases drop constraint if exists purchases_pay_method_check;
-alter table public.purchases add constraint purchases_pay_method_check check (pay_method in ('','نقدى','بنك','بريد'));
-alter table public.expenses  drop constraint if exists expenses_pay_method_check;
-alter table public.expenses  add constraint expenses_pay_method_check check (pay_method in ('نقدى','بنك','بريد'));
--- نوع الفاتورة (اجل / نقدى) + فاتورة معلقة
-do $$ begin
-  if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='sales' and column_name='inv_type') then
-    alter table public.sales add column inv_type text not null default 'اجل' check (inv_type in ('اجل','نقدى'));
-    update public.sales set inv_type = 'نقدى' where credit = 0 and invoice_value <> 0;   -- ترقية البيانات القديمة
-    update public.sales set pay_method = '' where payments = 0 and inv_type = 'اجل';
-  end if;
-end $$;
-alter table public.sales add column if not exists is_pending boolean not null default false;
-alter table public.pending_items add column if not exists sale_id bigint references public.sales(id) on delete cascade;
--- تسويات الحساب: عمولة/مبلغ يُضاف على المدفوع أو المسحوب لعميل/ناشر — تؤثر على الأرصدة فقط ولا تدخل الخزنة
-create table if not exists public.adjustments (
-  id           bigint generated always as identity primary key,
-  kind         text not null check (kind in ('c','p')),
-  customer_id  bigint references public.customers(id),
-  publisher_id bigint references public.publishers(id),
-  direction    text not null check (direction in ('paid','drawn')),   -- paid = تضاف على المدفوع | drawn = تضاف على المسحوب
-  amount       numeric(14,2) not null default 0,
-  adj_date     date not null default current_date,
-  term         text not null default 'الاول' check (term in ('الاول','الثانى')),
-  note         text default '',
-  created_by   uuid default auth.uid() references auth.users(id),
-  created_at   timestamptz not null default now(),
-  check ((kind = 'c' and customer_id is not null and publisher_id is null) or (kind = 'p' and publisher_id is not null and customer_id is null))
-);
-create index if not exists idx_adj_cust on public.adjustments(customer_id);
-create index if not exists idx_adj_pub  on public.adjustments(publisher_id);
-
--- ---------- 5) الإعدادات وسجل التدقيق ----------
-create table if not exists public.app_settings (
-  key text primary key, value text not null
-);
-insert into public.app_settings(key, value) values
-  ('current_term','الاول'),
-  ('credit_alert_ratio','0.9'),
-  ('credit_alert_basis','payments')   -- payments = كما في Excel (المدفوعات ≥ 90% من الحد) | balance = الصافي ≥ 90% من الحد
-on conflict (key) do nothing;
-
-create table if not exists public.audit_log (
-  id         bigint generated always as identity primary key,
-  at         timestamptz not null default now(),
-  user_id    uuid default auth.uid(),
-  table_name text, action text, row_id text, old_data jsonb, new_data jsonb
-);
-create or replace function public.log_change() returns trigger
-language plpgsql security definer set search_path = public as $$
+CREATE OR REPLACE FUNCTION public.log_change()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
 begin
   insert into public.audit_log(table_name, action, row_id, old_data, new_data)
   values (tg_table_name, tg_op,
@@ -216,141 +393,79 @@ begin
           case when tg_op in ('UPDATE','DELETE') then to_jsonb(old) end,
           case when tg_op in ('INSERT','UPDATE') then to_jsonb(new) end);
   return coalesce(new, old);
-end $$;
+end $function$
 
--- الرقم التلقائي للفاتورة: أكبر رقم عددي موجود + 1 (يعمل لكل المستخدمين حتى لو لا يرون فواتير غيرهم)
-create or replace function public.next_invoice_no() returns bigint
-language sql stable security definer set search_path = public as $$
+CREATE OR REPLACE FUNCTION public.next_invoice_no()
+ RETURNS bigint
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
   select coalesce(max(invoice_no::bigint), 0) + 1 from public.sales where invoice_no ~ '^\d{1,9}$';
-$$;
-create or replace function public.fill_invoice_no() returns trigger
-language plpgsql security definer set search_path = public as $$
-begin
-  if coalesce(new.invoice_no, '') = '' and coalesce(new.invoice_value, 0) <> 0 then
-    perform pg_advisory_xact_lock(7301);
-    new.invoice_no := public.next_invoice_no()::text;
-  end if;
-  return new;
-end $$;
-drop trigger if exists trg_invoice_no on public.sales;
-create trigger trg_invoice_no before insert on public.sales for each row execute function public.fill_invoice_no();
+$function$
 
--- الشهر المحاسبي تلقائياً من التاريخ عند الإدخال إن لم يُحدَّد
-create or replace function public.fill_period() returns trigger
-language plpgsql as $$
-begin
-  if tg_table_name = 'sales' and new.period is null then new.period := to_char(new.sale_date,'YYYY-MM'); end if;
-  if tg_table_name = 'purchases' and new.period is null then new.period := to_char(new.purchase_date,'YYYY-MM'); end if;
-  if tg_table_name = 'expenses' and new.period is null then new.period := to_char(new.expense_date,'YYYY-MM'); end if;
-  return new;
-end $$;
-
-do $$
-declare t text;
-begin
-  foreach t in array array['sales','purchases','expenses'] loop
-    execute format('drop trigger if exists trg_period on public.%I', t);
-    execute format('create trigger trg_period before insert or update on public.%I for each row execute function public.fill_period()', t);
-  end loop;
-  foreach t in array array['sales','purchases','expenses','customer_returns','publisher_returns','customers','publishers','treasury_months','pending_items','adjustments','app_settings'] loop
-    execute format('drop trigger if exists trg_audit on public.%I', t);
-    execute format('create trigger trg_audit after insert or update or delete on public.%I for each row execute function public.log_change()', t);
-  end loop;
-end $$;
-
-create index if not exists idx_sales_cust   on public.sales(customer_id);
-create index if not exists idx_sales_period on public.sales(period);
-create index if not exists idx_purch_pub    on public.purchases(publisher_id);
-create index if not exists idx_purch_period on public.purchases(period);
-create index if not exists idx_exp_period   on public.expenses(period);
-
--- ---------- 6) صلاحيات الصفوف (RLS) ----------
-alter table public.profiles          enable row level security;
-alter table public.customers         enable row level security;
-alter table public.publishers        enable row level security;
-alter table public.sales             enable row level security;
-alter table public.purchases         enable row level security;
-alter table public.expenses          enable row level security;
-alter table public.customer_returns  enable row level security;
-alter table public.publisher_returns enable row level security;
-alter table public.treasury_months   enable row level security;
-alter table public.pending_items     enable row level security;
-alter table public.adjustments       enable row level security;
-alter table public.app_settings      enable row level security;
-alter table public.audit_log         enable row level security;
-
--- الملفات الشخصية: كل مستخدم يرى ملفه، والمدير يرى ويعدّل الجميع
-drop policy if exists p_prof_sel on public.profiles;
-create policy p_prof_sel on public.profiles for select using (id = auth.uid() or public.is_admin());
-drop policy if exists p_prof_upd on public.profiles;
-create policy p_prof_upd on public.profiles for update using (public.is_admin()) with check (public.is_admin());
-
--- العملاء والناشرون: الجميع (النشطون) يقرأ ويضيف، والمدير فقط يعدّل ويحذف
-do $$
-declare t text;
-begin
-  foreach t in array array['customers','publishers'] loop
-    execute format('drop policy if exists p_%1$s_sel on public.%1$s', t);
-    execute format('create policy p_%1$s_sel on public.%1$s for select using (public.is_active_user())', t);
-    execute format('drop policy if exists p_%1$s_ins on public.%1$s', t);
-    execute format('create policy p_%1$s_ins on public.%1$s for insert with check (public.is_writer())', t);
-    execute format('drop policy if exists p_%1$s_upd on public.%1$s', t);
-    execute format('create policy p_%1$s_upd on public.%1$s for update using (public.is_admin()) with check (public.is_admin())', t);
-    execute format('drop policy if exists p_%1$s_del on public.%1$s', t);
-    execute format('create policy p_%1$s_del on public.%1$s for delete using (public.is_admin())', t);
-  end loop;
-  -- الحركات: الموظف يُدخل ويرى حركاته فقط ويعدّل/يحذف حركاته خلال 24 ساعة، والمدير كل شيء
-  foreach t in array array['sales','purchases','expenses','customer_returns','publisher_returns'] loop
-    execute format('drop policy if exists p_%1$s_sel on public.%1$s', t);
-    execute format('create policy p_%1$s_sel on public.%1$s for select using (public.can_read_all() or (public.is_writer() and created_by = auth.uid()))', t);
-    execute format('drop policy if exists p_%1$s_ins on public.%1$s', t);
-    execute format('create policy p_%1$s_ins on public.%1$s for insert with check (public.is_admin() or (public.is_writer() and created_by = auth.uid()))', t);
-    execute format('drop policy if exists p_%1$s_upd on public.%1$s', t);
-    execute format('create policy p_%1$s_upd on public.%1$s for update using (public.is_admin() or (public.is_writer() and created_by = auth.uid() and created_at > now() - interval ''24 hours'')) with check (public.is_admin() or created_by = auth.uid())', t);
-    execute format('drop policy if exists p_%1$s_del on public.%1$s', t);
-    execute format('create policy p_%1$s_del on public.%1$s for delete using (public.is_admin() or (public.is_writer() and created_by = auth.uid() and created_at > now() - interval ''24 hours''))', t);
-  end loop;
-  -- الخزنة والفواتير المعلقة والإعدادات وسجل التدقيق: للمدير فقط
-  foreach t in array array['treasury_months','pending_items'] loop
-    execute format('drop policy if exists p_%1$s_all on public.%1$s', t);
-    execute format('create policy p_%1$s_all on public.%1$s for all using (public.is_admin()) with check (public.is_admin())', t);
-    execute format('drop policy if exists p_%1$s_view on public.%1$s', t);
-    execute format('create policy p_%1$s_view on public.%1$s for select using (public.can_read_all())', t);
-  end loop;
-  -- الموظف يستطيع تسجيل فاتورة نقدى معلقة (إدراج فقط)؛ التعديل والحذف للمدير
-  execute 'drop policy if exists p_pending_items_ins on public.pending_items';
-  execute 'create policy p_pending_items_ins on public.pending_items for insert with check (public.is_writer())';
-  -- تسويات الحساب: المدير يكتب، والمدير وحساب القراءة يقرآن
-  execute 'drop policy if exists p_adjustments_all on public.adjustments';
-  execute 'create policy p_adjustments_all on public.adjustments for all using (public.is_admin()) with check (public.is_admin())';
-  execute 'drop policy if exists p_adjustments_view on public.adjustments';
-  execute 'create policy p_adjustments_view on public.adjustments for select using (public.can_read_all())';
-end $$;
-drop policy if exists p_set_sel on public.app_settings;
-create policy p_set_sel on public.app_settings for select using (public.is_active_user());
-drop policy if exists p_set_mod on public.app_settings;
-create policy p_set_mod on public.app_settings for all using (public.is_admin()) with check (public.is_admin());
-drop policy if exists p_audit_sel on public.audit_log;
-create policy p_audit_sel on public.audit_log for select using (public.can_read_all());
-
--- ---------- 7) التحديث اللحظي (Realtime) ----------
-do $$
-declare t text;
-begin
-  foreach t in array array['sales','purchases','expenses','customer_returns','publisher_returns','treasury_months','pending_items','adjustments'] loop
-    begin
-      execute format('alter publication supabase_realtime add table public.%I', t);
-    exception when duplicate_object then null;
-    end;
-  end loop;
-end $$;
-
--- ---------- 7.5) أشهر الخزنة الاثنا عشر (يوليو 2026 ← يونيو 2027) فارغة كما في ملف Excel ----------
-insert into public.treasury_months(month)
-select to_char(d, 'YYYY-MM') from generate_series('2026-07-01'::date, '2027-06-01'::date, interval '1 month') d
-on conflict do nothing;
-
--- ---------- 8) تعيين أول مدير ----------
--- 1) أنشئ حسابك من Authentication ▸ Users ▸ Add user  (بريد + كلمة مرور)
--- 2) ثم شغّل السطر التالي بعد وضع بريدك:
---    update public.profiles set role = 'admin', full_name = 'المالك' where email = 'your@email.com';
+CREATE TRIGGER trg_audit AFTER INSERT OR DELETE OR UPDATE ON public.sales FOR EACH ROW EXECUTE FUNCTION log_change();
+CREATE TRIGGER trg_audit AFTER INSERT OR DELETE OR UPDATE ON public.purchases FOR EACH ROW EXECUTE FUNCTION log_change();
+CREATE TRIGGER trg_audit AFTER INSERT OR DELETE OR UPDATE ON public.expenses FOR EACH ROW EXECUTE FUNCTION log_change();
+CREATE TRIGGER trg_audit AFTER INSERT OR DELETE OR UPDATE ON public.customer_returns FOR EACH ROW EXECUTE FUNCTION log_change();
+CREATE TRIGGER trg_audit AFTER INSERT OR DELETE OR UPDATE ON public.publisher_returns FOR EACH ROW EXECUTE FUNCTION log_change();
+CREATE TRIGGER trg_audit AFTER INSERT OR DELETE OR UPDATE ON public.customers FOR EACH ROW EXECUTE FUNCTION log_change();
+CREATE TRIGGER trg_audit AFTER INSERT OR DELETE OR UPDATE ON public.publishers FOR EACH ROW EXECUTE FUNCTION log_change();
+CREATE TRIGGER trg_audit AFTER INSERT OR DELETE OR UPDATE ON public.treasury_months FOR EACH ROW EXECUTE FUNCTION log_change();
+CREATE TRIGGER trg_audit AFTER INSERT OR DELETE OR UPDATE ON public.pending_items FOR EACH ROW EXECUTE FUNCTION log_change();
+CREATE TRIGGER trg_audit AFTER INSERT OR DELETE OR UPDATE ON public.adjustments FOR EACH ROW EXECUTE FUNCTION log_change();
+CREATE TRIGGER trg_audit AFTER INSERT OR DELETE OR UPDATE ON public.app_settings FOR EACH ROW EXECUTE FUNCTION log_change();
+CREATE TRIGGER trg_audit AFTER INSERT OR DELETE OR UPDATE ON public.installments FOR EACH ROW EXECUTE FUNCTION log_change();
+CREATE TRIGGER trg_audit AFTER INSERT OR DELETE OR UPDATE ON public.pub_schedule FOR EACH ROW EXECUTE FUNCTION log_change();
+CREATE TRIGGER trg_invoice_no BEFORE INSERT ON public.sales FOR EACH ROW EXECUTE FUNCTION fill_invoice_no();
+CREATE TRIGGER trg_period BEFORE INSERT OR UPDATE ON public.expenses FOR EACH ROW EXECUTE FUNCTION fill_period();
+CREATE TRIGGER trg_period BEFORE INSERT OR UPDATE ON public.purchases FOR EACH ROW EXECUTE FUNCTION fill_period();
+CREATE TRIGGER trg_period BEFORE INSERT OR UPDATE ON public.sales FOR EACH ROW EXECUTE FUNCTION fill_period();
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.adjustments TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.adjustments TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.adjustments TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.app_settings TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.app_settings TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.app_settings TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.audit_log TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.audit_log TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.audit_log TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.customer_returns TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.customer_returns TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.customer_returns TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.customers TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.customers TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.customers TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.expenses TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.expenses TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.expenses TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.installments TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.installments TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.installments TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.pending_items TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.pending_items TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.pending_items TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.profiles TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.profiles TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.profiles TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.pub_schedule TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.pub_schedule TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.pub_schedule TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.publisher_returns TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.publisher_returns TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.publisher_returns TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.publishers TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.publishers TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.publishers TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.purchases TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.purchases TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.purchases TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.push_subscriptions TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.push_subscriptions TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.push_subscriptions TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.sales TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.sales TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.sales TO service_role;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.treasury_months TO anon;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.treasury_months TO authenticated;
+GRANT DELETE, INSERT, SELECT, UPDATE ON public.treasury_months TO service_role;
