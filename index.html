@@ -1134,7 +1134,7 @@ async function pagePubSchedule() {
     <div class="card"><div class="row noprint" style="align-items:flex-end"><div><label class="l">بحث (ناشر / ملاحظة)</label><input id="psq" value="${esc(gs.q || '')}" placeholder="اسم الناشر..."></div><div class="fit"><label class="l">الحالة</label><select id="psst">${[['open', 'غير المسددة'], ['late', 'المتأخرة فقط'], ['paid', 'المسددة'], ['all', 'الكل']].map(([v, l]) => `<option value="${v}" ${gs.st === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div class="fit"><label class="l">الشهر</label><select id="psm"><option value="">كل الشهور</option>${monthsAvail.map(x => `<option ${gs.m === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div><div class="fit"><label class="l">&nbsp;</label><button class="btn" id="psprint">🖨️ طباعة</button></div></div><div class="sp"></div><div id="psbody"></div></div>`;
   $('#psq').oninput = e => { gs.q = e.target.value; draw(); }; $('#psst').onchange = e => { gs.st = e.target.value; draw(); }; $('#psm').onchange = e => { gs.m = e.target.value; draw(); };
   $('#psprint').onclick = () => printDialog(pubSchCfg(), {});
-  $('#psUnit').onchange = () => { $('#psXw').style.display = $('#psUnit').value === 'x' ? '' : 'none'; };
+  { const pu = $('#psUnit'); if (pu) pu.onchange = () => { const xw = $('#psXw'); if (xw) xw.style.display = pu.value === 'x' ? '' : 'none'; }; }
   if (admin) $('#psAdd').onclick = async () => {
     const p = pubs.find(x => norm(x.name) === norm($('#psPub').value)); if (!p) return toast('اختر اسم الناشر من القائمة', 1);
     const d0 = $('#psDate').value, amt = r2(num($('#psAmt').value)), cnt = Math.max(1, Math.min(60, Math.round(num($('#psCnt').value)) || 1));
@@ -1305,7 +1305,8 @@ async function pageInstallments(cidArg) {
       if (num(c.credit_limit) !== lim) { const { error } = await sb.from('customers').update({ credit_limit: lim }).eq('id', c.id); if (error) throw error; }
       const old = saved.map(r => ({ customer_id: r.customer_id, seq: r.seq, due_date: r.due_date, amount: r.amount, note: r.note || '' }));
       let { error } = await sb.from('installments').delete().eq('customer_id', c.id); if (error) throw error;
-      ({ error } = await sb.from('installments').insert(sorted.map((r, i) => ({ customer_id: c.id, seq: i + 1, due_date: r.due_date, amount: r.amount }))));
+      const byKey = new Map(draft.map(r => [String(r.due_date) + '|' + r2(num(r.amount)), r]));
+      ({ error } = await sb.from('installments').insert(sorted.map((r, i) => { const old = byKey.get(String(r.due_date) + '|' + r2(num(r.amount))) || {}; return { customer_id: c.id, seq: i + 1, due_date: r.due_date, amount: r.amount, paid_amount: r2(num(old.paid)), paid_to_treasury: !!old.treasury }; })));
       if (error) { if (old.length) await sb.from('installments').insert(old); throw error; }
       invalidate('installments', 'customers'); await load('installments', 'customers'); toast('تم حفظ جدول السداد ✔'); route(); refreshBell();
     } catch (e) { toast(e.message || String(e), 1); } finally { btn.disabled = false; }
