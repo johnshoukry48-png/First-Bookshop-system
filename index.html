@@ -521,6 +521,8 @@ function salesForm(row, idp) {
    <div><label class="l" for="${id('pay_method')}">طريقة الدفع</label>${pmSel(id('pay_method'), v.pay_method, true)}</div>
    <div id="${id('pendw')}" style="display:none"><label class="chk2"><input type="checkbox" id="${id('pending')}" ${v.is_pending ? 'checked' : ''}> معلقة (نقدى لم يُسدد بعد)</label></div>
    <div><label class="l" for="${id('sale_date')}">التاريخ</label><input id="${id('sale_date')}" type="date" value="${esc(v.sale_date || today())}"></div>
+   <div><label class="l" for="${id('ret_deduct')}">خصم من رصيد المرتجع <span id="${id('retav')}" class="mut" style="font-size:11px"></span></label><input id="${id('ret_deduct')}" class="num money" inputmode="decimal" placeholder="0"></div>
+   <div style="grid-column:1/-1"><label class="l" for="${id('note')}">ملاحظات</label><input id="${id('note')}" value="${esc(v.note || '')}" placeholder="اختياري"></div>
    <div><label class="l" for="${id('term')}">الترم</label><select id="${id('term')}">${TERMS.map(x => `<option ${((v.term || lastPick('term') || st.current_term || 'الاول') === x) ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`;
 }
 function wireSales(idp, row) {
@@ -538,7 +540,10 @@ function wireSales(idp, row) {
   ['invoice_value', 'commission', 'payments'].forEach(k => g(k).addEventListener('input', upd));
   g('inv_type').addEventListener('change', () => { typeTouched = true; manual = false; upd(); });
   g('pending').addEventListener('change', upd);
-  g('customer_id').addEventListener('input', () => { if (typeTouched) return; const cu = S.data.customers.find(x => norm(x.name) === norm(g('customer_id').value)); if (cu) { g('inv_type').value = cu.type === 'نقدى' ? 'نقدى' : 'اجل'; manual = false; upd(); } });
+  const retAvail = cu => sum((S.data.customer_returns || []).filter(x => x.customer_id === cu.id), x => num(x.amount));
+  const showRet = () => { const el = g('retav'); if (!el) return; const cu = S.data.customers.find(x => norm(x.name) === norm(g('customer_id').value)); el.textContent = cu ? '(المتاح: ' + fmt(retAvail(cu)) + ')' : ''; };
+  g('customer_id').addEventListener('input', () => { showRet(); if (typeTouched) return; const cu = S.data.customers.find(x => norm(x.name) === norm(g('customer_id').value)); if (cu) { g('inv_type').value = cu.type === 'نقدى' ? 'نقدى' : 'اجل'; manual = false; upd(); } });
+  showRet();
   upd();
 }
 function wirePurch(idp) {
@@ -615,7 +620,7 @@ async function readForm(ent, idp) {
   return rec;
 }
 async function pageGrid(ent) {
-  const e = ENT[ent]; await load('customers', 'publishers', 'app_settings', ent); if (ent === 'sales') S.nextInvNo = await nextInv();
+  const e = ENT[ent]; await load('customers', 'publishers', 'app_settings', ent); if (ent === 'sales') { await load('customer_returns'); S.nextInvNo = await nextInv(); }
   const gs = gridState[ent] = gridState[ent] || { q: '', per: '', term: '', ref: '', limit: ent === 'sales' ? 1000 : 200, sort: ent === 'sales' ? 'inv' : (ent === 'purchases' ? 'reg' : 'date') };
   const admin = isAdmin();
   const el = $('#page');
