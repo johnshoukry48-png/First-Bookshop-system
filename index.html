@@ -945,12 +945,23 @@ const dailyCfg = () => ({ key: 'daily', title: 'اليومية — ملخص يو
     return { rows, total: { sales: sm('sales'), collect: sm('collect'), inn: sm('inn'), exp: sm('exp'), comm: sm('comm'), credit: sm('credit'), pubPay: sm('pubPay'), cashP: sm('cashP'), out: sm('out'), net: sm('net'), bal: run } };
   } });
 const journalCfg = () => ({ key: 'journal', title: 'اليومية — تفصيل الحركات', filters: { date: true, month: true },
-  cols: [{ k: 'date', l: 'التاريخ', t: 't' }, { k: 'kind', l: 'البيان', t: 't' }, { k: 'name', l: 'الاسم / البند', t: 't' }, { k: 'ref', l: 'رقم / ملاحظة', t: 't' }, { k: 'win', l: 'وارد', t: 'm', sum: true }, { k: 'wout', l: 'منصرف', t: 'm', sum: true }, { k: 'bal', l: 'رصيد الخزنة (تراكمي)', t: 'm' }, { k: 'pm', l: 'الطريقة', t: 't', off: true }],
+  cols: [{ k: 'date', l: 'التاريخ', t: 't' }, { k: 'kind', l: 'البيان', t: 't' }, { k: 'name', l: 'الاسم / البند', t: 't' }, { k: 'ref', l: 'رقم / ملاحظة', t: 't' },
+    { k: 'val', l: 'قيمة الفاتورة', t: 'm', sum: true }, { k: 'comm', l: 'العمولة', t: 'm', sum: true }, { k: 'credit', l: 'الأجل', t: 'm', sum: true },
+    { k: 'pay', l: 'الدفعات', t: 'm', sum: true }, { k: 'win', l: 'وارد', t: 'm', sum: true }, { k: 'wout', l: 'منصرف', t: 'm', sum: true },
+    { k: 'bal', l: 'رصيد الخزنة (تراكمي)', t: 'm' }, { k: 'pm', l: 'الطريقة', t: 't' }, { k: 'term', l: 'الترم', t: 't' }],
   build(o) {
     const all = dailyMoves(), op = dailyOpening(all, o.from), sel = all.filter(x => dOk(x.d, o)); let run = op.opening;
-    const rows = sel.map(x => { run += x.win - x.wout; return { date: x.d, kind: x.kind, name: x.name, ref: x.ref, win: x.win || '', wout: x.wout || '', bal: run, pm: x.pm }; });
-    rows.unshift({ date: 'رصيد أول المدة', kind: '', name: '', ref: '', win: '', wout: '', bal: op.opening, pm: '' });
-    return { rows, total: { win: sum(sel, x => x.win), wout: sum(sel, x => x.wout), bal: run } };
+    const saleById = new Map((S.data.sales || []).map(x => [x.id, x])), purById = new Map((S.data.purchases || []).map(x => [x.id, x])), expById = new Map((S.data.expenses || []).map(x => [x.id, x]));
+    const rows = sel.map(x => {
+      let val = '', comm = '', credit = '', pay = '', term = '', pm = x.pm;
+      if (x.src === 0) { const r = saleById.get(x.id) || {}; val = num(r.invoice_value); comm = num(r.commission); credit = num(r.credit); pay = num(r.payments); term = r.term || ''; pm = r.pay_method || pm; }
+      else if (x.src === 1) { const r = purById.get(x.id) || {}; val = num(r.cash_purchases) + num(r.credit_purchases); pay = num(r.payments); term = r.term || ''; pm = r.pay_method || pm; }
+      else { const r = expById.get(x.id) || {}; val = num(r.amount); pm = r.pay_method || pm; }
+      run += (x.win || 0) - (x.wout || 0);
+      return { date: x.d, kind: x.kind, name: x.name, ref: x.ref, val, comm, credit, pay, win: x.win || '', wout: x.wout || '', bal: run, pm, term };
+    });
+    rows.unshift({ date: 'رصيد أول المدة', kind: '', name: '', ref: '', val: '', comm: '', credit: '', pay: '', win: '', wout: '', bal: op.opening, pm: '', term: '' });
+    return { rows, total: { val: sum(sel.filter(x => x.src === 0), x => num((saleById.get(x.id) || {}).invoice_value)), comm: sum(sel.filter(x => x.src === 0), x => num((saleById.get(x.id) || {}).commission)), credit: sum(sel.filter(x => x.src === 0), x => num((saleById.get(x.id) || {}).credit)), pay: sum(sel.filter(x => x.src === 0), x => num((saleById.get(x.id) || {}).payments)), win: sum(sel, x => x.win), wout: sum(sel, x => x.wout), bal: run } };
   } });
 const REPORT_GROUPS = [['sc', '👥 المبيعات والعملاء'], ['pp', '🏢 المشتريات والناشرون'], ['fn', '🏦 الخزنة والحسابات'], ['ot', '🗂️ أخرى']];
 const REPORTS = [
