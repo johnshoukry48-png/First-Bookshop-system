@@ -11,7 +11,7 @@
 -- idempotent: every object is created unconditionally.
 -- =====================================================================
 
-CREATE TABLE public.adjustments (
+CREATE TABLECREATE TABLE public.adjustments (
   id bigint NOT NULL,
   kind text NOT NULL,
   customer_id bigint,
@@ -74,7 +74,9 @@ CREATE TABLE public.installments (
   due_date date NOT NULL,
   amount numeric(14,2) NOT NULL DEFAULT 0,
   note text DEFAULT ''::text,
-  created_at timestamp with time zone NOT NULL DEFAULT now()
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  paid_amount numeric(14,2) NOT NULL DEFAULT 0,
+  paid_to_treasury boolean NOT NULL DEFAULT false
 );
 CREATE TABLE public.pending_items (
   id bigint NOT NULL,
@@ -160,7 +162,8 @@ CREATE TABLE public.sales (
   created_at timestamp with time zone NOT NULL DEFAULT now(),
   pay_method text DEFAULT ''::text,
   inv_type text NOT NULL DEFAULT 'اجل'::text,
-  is_pending boolean NOT NULL DEFAULT false
+  is_pending boolean NOT NULL DEFAULT false,
+  note text
 );
 CREATE TABLE public.treasury_months (
   month text NOT NULL,
