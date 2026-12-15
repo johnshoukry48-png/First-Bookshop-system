@@ -470,7 +470,7 @@ function treasuryChain() {
 const TERMS = ['الاول', 'الثانى'];
 const ENT = {
   sales: { table: 'sales', title: 'المبيعات', dateKey: 'sale_date', ref: 'customers', refKey: 'customer_id', refLabel: 'اسم العميل', per: true, term: true,
-    fields: [['invoice_no', 'رقم الفاتورة', 'text'], ['customer_id', 'اسم العميل', 'ref'], ['inv_type', 'نوع الفاتورة', 'text'], ['invoice_value', 'قيمة الفاتورة', 'num'], ['commission', 'العمولة', 'num'], ['credit', 'الاجل', 'num'], ['payments', 'الدفعات', 'num'], ['pay_method', 'طريقة الدفع', 'pm'], ['sale_date', 'التاريخ', 'date'], ['term', 'الترم', 'term']],
+    fields: [['invoice_no', 'رقم الفاتورة', 'text'], ['customer_id', 'اسم العميل', 'ref'], ['inv_type', 'نوع الفاتورة', 'text'], ['invoice_value', 'قيمة الفاتورة', 'num'], ['commission', 'العمولة', 'num'], ['credit', 'الاجل', 'num'], ['payments', 'الدفعات', 'num'], ['pay_method', 'طريقة الدفع', 'pm'], ['sale_date', 'التاريخ', 'date'], ['ret_deduct', 'خصم من رصيد المرتجع (تسوية بدون خزنة)', 'num'], ['note', 'ملاحظات', 'text'], ['term', 'الترم', 'term']],
     cols: ['invoice_no', 'customer_id', 'inv_type', 'invoice_value', 'commission', 'credit', 'due', 'payments', 'pay_method', 'sale_date', 'term'], sums: ['invoice_value', 'commission', 'credit', 'due', 'payments'] },
   purchases: { table: 'purchases', title: 'المشتريات', dateKey: 'purchase_date', ref: 'publishers', refKey: 'publisher_id', refLabel: 'اسم الناشر', per: true, term: true,
     fields: [['publisher_id', 'اسم الناشر', 'ref'], ['cash_purchases', 'مشتريات نقدى', 'num'], ['credit_purchases', 'مشتريات اجل', 'num'], ['payments', 'دفعات ناشرين', 'num'], ['pay_method', 'طريقة الدفع', 'pm0'], ['purchase_date', 'التاريخ', 'date'], ['term', 'الترم', 'term']],
@@ -551,9 +551,11 @@ async function readSales(idp) {
   const g = k => $('#' + idp + '_' + k), cash = g('inv_type').value === 'نقدى';
   const rec = { invoice_no: g('invoice_no').value.trim(), customer_id: await resolveRef('sales', g('customer_id').value), inv_type: g('inv_type').value, invoice_value: r2(num(g('invoice_value').value)), commission: r2(num(g('commission').value)), payments: r2(num(g('payments').value)), sale_date: g('sale_date').value, term: g('term').value };
   rec.is_pending = cash && rec.invoice_value > 0 && g('pending').checked; rec.credit = cash ? 0 : r2(num(g('credit').value));
+  if (g('note')) rec.note = g('note').value.trim();
+  rec.__ret = g('ret_deduct') ? r2(num(g('ret_deduct').value)) : 0;
   savePick('term', rec.term); savePick('inv_type', rec.inv_type);
   if (!rec.sale_date) throw new Error('التاريخ مطلوب');
-  if (!rec.invoice_value && !rec.payments && !rec.credit) throw new Error('أدخل قيمة فاتورة أو أجل أو دفعة');
+  if (!rec.invoice_value && !rec.payments && !rec.credit && !rec.customer_id) throw new Error('اختر العميل أو أدخل قيمة فاتورة أو أجل أو دفعة');
   const needM = rec.payments > 0 || (cash && rec.invoice_value > 0 && !rec.is_pending);
   rec.pay_method = needM ? (g('pay_method').value || 'نقدى') : '';
   if (!rec.invoice_value && !rec.credit && !rec.invoice_no) rec.invoice_no = rec.sale_date;   // دفعة بدون فاتورة: يُكتب التاريخ في خانة رقم الفاتورة
@@ -649,7 +651,9 @@ async function pageGrid(ent) {
   $('#nfAdd').onclick = async () => {
     const btn = $('#nfAdd'); btn.disabled = true; let saved = false;
     try {
-      const rec = await readForm(ent, 'nf'); const { data, error } = await sb.from(e.table).insert(rec).select().single(); if (error) throw error; saved = true;
+      const rec = await readForm(ent, 'nf'); const retD = num(rec.__ret); delete rec.__ret;
+      const { data, error } = await sb.from(e.table).insert(rec).select().single(); if (error) throw error; saved = true;
+      if (retD > 0) { const { error: e3 } = await sb.from('adjustments').insert({ kind: 'c', customer_id: rec.customer_id, direction: 'drawn', amount: retD, adj_date: rec.sale_date || today(), term: rec.term || (lastPick('term') || settings().current_term || 'الاول'), note: 'خصم من رصيد المرتجع — فاتورة ' + (rec.invoice_no || '') }); if (e3) toast('حُفظت الفاتورة لكن تعذّر تسجيل الخصم: ' + e3.message, 1); else { invalidate('adjustments'); toast('تم تسجيل الخصم من رصيد المرتجع ✔'); } }
       if (ent === 'sales' && data.is_pending) await createPending(data);
       if (S.data[ent]) S.data[ent].push(data); else await load(ent); toast('تم الحفظ ✔'); await load('customers', 'publishers');
       ['invoice_no', 'invoice_value', 'commission', 'credit', 'payments', 'cash_purchases', 'credit_purchases', 'amount', 'description', 'note'].forEach(k => { const x = $('#nf_' + k); if (x) x.value = ''; });
@@ -669,7 +673,7 @@ function editModal(ent, row, done) {
   m.innerHTML = `<div class="m"><h3>تعديل سجل — ${e.title}</h3><div class="grid g2" id="ef">${formHtml(ent, row, 'ef')}</div><div class="sp"></div><div class="row"><button class="btn fit" id="efS">💾 حفظ التعديل</button><button class="btn gh fit" id="efC">إلغاء</button></div></div>`;
   document.body.appendChild(m); wireForm(ent, 'ef', row);
   $('#efC').onclick = () => m.remove();
-  $('#efS').onclick = async () => { try { const rec = await readForm(ent, 'ef'); const { error } = await sb.from(e.table).update(rec).eq('id', row.id); if (error) throw error;
+  $('#efS').onclick = async () => { try { const rec = await readForm(ent, 'ef'); delete rec.__ret; const { error } = await sb.from(e.table).update(rec).eq('id', row.id); if (error) throw error;
       if (ent === 'sales' && isAdmin()) { if (rec.is_pending && !row.is_pending) await createPending({ ...row, ...rec }); else if (!rec.is_pending && row.is_pending) { await sb.from('pending_items').delete().eq('sale_id', row.id).eq('settled', false); invalidate('pending_items'); } }
       m.remove(); toast('تم التعديل ✔'); done(); } catch (err) { if (err.message !== 'تم الإلغاء') toast(err.message, 1); } };
 }
@@ -1246,7 +1250,7 @@ async function pageInstallments(cidArg) {
     wirePick(); $('#ipr').onclick = () => printDialog(instOverviewCfg(), {}); return;
   }
   const net = (bal.get(c.id) || {}).netR || 0, saved = S.data.installments.filter(r => r.customer_id === c.id).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)) || a.seq - b.seq);
-  let draft = saved.map(r => ({ due_date: r.due_date, amount: num(r.amount) }));
+  let draft = saved.map(r => ({ id: r.id, due_date: r.due_date, amount: num(r.amount), paid: num(r.paid_amount), treasury: !!r.paid_to_treasury }));
   $('#page').innerHTML = pickBox + `<div class="card"><h3 style="margin-top:0">📆 جدول سداد: ${esc(c.name)}</h3>
     <div class="kpis"><div class="kpi"><small>الصافي الآن (بعد المرتجع)</small><b class="num">${fmt(net)}</b></div><div class="kpi" id="kExp"><small>المفروض لا يزيد عن اليوم</small><b class="num">—</b></div><div class="kpi" id="kBeh"><small>المتأخر عن الجدول</small><b class="num">—</b></div><div class="kpi" id="kTot"><small>إجمالي الجدول</small><b class="num">—</b></div></div></div>
    ${admin ? `<div class="card noprint"><h3 style="margin-top:0">⚙️ إنشاء الجدول تلقائياً</h3><div class="grid g4"><div><label class="l">الحد الائتماني للعميل</label><input class="num money" id="ilim" inputmode="decimal" value="${c.credit_limit == null ? '' : c.credit_limit}" placeholder="مثال: 13000000"></div><div><label class="l">عدد الدفعات</label><input class="num" id="icnt" inputmode="numeric" value="${draft.length || 13}"></div><div><label class="l">تاريخ أول دفعة</label><input type="date" id="istart" value="${td}"></div><div><label class="l">المدة بين الدفعات</label><select id="iint"><option value="7">أسبوعياً (7 أيام)</option><option value="14">كل أسبوعين</option><option value="m">شهرياً</option><option value="x">عدد أيام مخصص</option></select></div><div id="ixw" style="display:none"><label class="l">عدد الأيام</label><input class="num" id="ix" inputmode="numeric" value="10"></div></div><div class="sp"></div><button class="btn" id="igen">⚙️ توزيع الحد على الدفعات بالتساوي</button> <span class="mut">يمكنك بعد التوزيع تعديل أي تاريخ أو مبلغ يدوياً كما في Excel</span></div>` : ''}
@@ -1254,16 +1258,29 @@ async function pageInstallments(cidArg) {
     ${admin ? '<div class="row noprint"><div class="fit"><button class="btn gh" id="iadd">➕ إضافة دفعة</button></div><div class="fit"><button class="btn" id="isave">💾 حفظ الجدول</button></div><div class="fit"><button class="btn gh" id="idel">🗑️ حذف الجدول</button></div>' : '<div class="row noprint">'}<div class="fit"><button class="btn gh" id="iprn">🖨️ طباعة الجدول المحفوظ</button></div></div></div>`;
   wirePick();
   const limV = () => admin ? num($('#ilim').value) : num(c.credit_limit);
-  const body = () => { $('#itb tbody').innerHTML = draft.map((r, i) => `<tr data-i="${i}"><td class="num mut">${i + 1}</td><td><input type="date" data-k="due_date" value="${esc(r.due_date)}" ${admin ? '' : 'disabled'}></td><td><input class="num money" data-k="amount" inputmode="decimal" value="${r.amount === '' ? '' : r.amount}" ${admin ? '' : 'disabled'}></td><td class="n num" data-rem></td><td data-st></td>${admin ? '<td><button class="btn gh sm" data-x>✖</button></td>' : ''}</tr>`).join('') || `<tr><td colspan="6" class="mut" style="text-align:center;padding:20px">لا توجد دفعات — اضبط الحد وعدد الدفعات ثم اضغط «توزيع»، أو أضف دفعة يدوياً</td></tr>`;
-    $$('#itb tbody tr[data-i]').forEach(tr => { const i = +tr.dataset.i; $$('input', tr).forEach(inp => inp.addEventListener('input', () => { draft[i][inp.dataset.k] = inp.dataset.k === 'amount' ? (inp.value === '' ? '' : num(inp.value)) : inp.value; recalc(); })); const x = $('[data-x]', tr); if (x) x.onclick = () => { draft.splice(i, 1); body(); }; });
+  const body = () => { $('#itb tbody').innerHTML = draft.map((r, i) => `<tr data-i="${i}"><td class="num mut">${i + 1}</td><td><input type="date" data-k="due_date" value="${esc(r.due_date)}" ${admin ? '' : 'disabled'}></td><td><input class="num money" data-k="amount" inputmode="decimal" value="${r.amount === '' ? '' : r.amount}" ${admin ? '' : 'disabled'}></td><td class="n num" data-rem></td><td data-st></td>${admin ? '<td style="white-space:nowrap"><button class="btn ok sm" data-pay title="تسجيل سداد على الدفعة">💵</button> <button class="btn gh sm" data-x>✖</button></td>' : ''}</tr>`).join('') || `<tr><td colspan="6" class="mut" style="text-align:center;padding:20px">لا توجد دفعات — اضبط الحد وعدد الدفعات ثم اضغط «توزيع»، أو أضف دفعة يدوياً</td></tr>`;
+    $$('#itb tbody tr[data-i]').forEach(tr => { const i = +tr.dataset.i; $$('input', tr).forEach(inp => inp.addEventListener('input', () => { draft[i][inp.dataset.k] = inp.dataset.k === 'amount' ? (inp.value === '' ? '' : num(inp.value)) : inp.value; recalc(); })); const x = $('[data-x]', tr); if (x) x.onclick = () => { draft.splice(i, 1); body(); }; const pb = $('[data-pay]', tr); if (pb) pb.onclick = () => payInst(draft[i]); });
     recalc(); };
   function recalc() {
     const ci = instCompute({ credit_limit: limV() }, draft.map((r, i) => ({ due_date: r.due_date || '9999-12-31', amount: r.amount === '' ? 0 : r.amount, seq: i })), net, td);
     // الصفوف المحسوبة مرتبة بالتاريخ؛ نعرضها بترتيب الإدخال بمطابقة المؤشر
     const byI = new Map(); ci.rows.forEach(r => byI.set(r.seq, r));
-    $$('#itb tbody tr[data-i]').forEach(tr => { const r = byI.get(+tr.dataset.i); if (!r) return; $('[data-rem]', tr).textContent = fmt(r.remaining); $('[data-st]', tr).textContent = r.late ? '🔴 متأخر' : r.past ? '✔ حلّ موعدها' : 'قادمة'; tr.className = r.late ? 'ps-late' : r.past ? 'ps-past' : 'ps-next'; });
+    $$('#itb tbody tr[data-i]').forEach(tr => { const r = byI.get(+tr.dataset.i); if (!r) return; const d = draft[+tr.dataset.i] || {}; $('[data-rem]', tr).textContent = fmt(r.remaining); $('[data-st]', tr).textContent = (num(d.paid) > 0 ? 'مدفوع ' + fmt(num(d.paid)) + ' — ' : '') + (r.late ? '🔴 متأخر' : r.past ? '✔ حلّ موعدها' : 'قادمة'); tr.className = r.late ? 'ps-late' : r.past ? 'ps-past' : 'ps-next'; });
     $('#kExp b').textContent = fmt(ci.expected); $('#kBeh b').textContent = fmt(ci.behind); $('#kBeh').classList.toggle('red', ci.late); $('#kExp').classList.toggle('red', ci.late);
     const diff = r2(limV() - ci.total); $('#kTot b').textContent = fmt(ci.total); $('#kTot small').textContent = Math.abs(diff) > 0.009 && draft.length ? `إجمالي الجدول — ${diff > 0 ? 'ينقص عن الحد بـ' : 'يزيد على الحد بـ'} ${fmt(Math.abs(diff))}` : 'إجمالي الجدول' + (draft.length ? ' (مطابق للحد ✔)' : '');
+  }
+  function payInst(r) {
+    if (!r || !r.id) return toast('احفظ الجدول أولاً ثم سجّل السداد', 1);
+    const total = num(r.amount), already = num(r.paid), left = r2(total - already);
+    if (!(left > 0.005)) return toast('هذه الدفعة مسددة بالكامل');
+    miniModal('تسجيل سداد على الدفعة', `<div class="mut">الدفعة: <b class="num">${fmt(total)}</b> — المسدد: <b class="num">${fmt(already)}</b> — المتبقي: <b class="num">${fmt(left)}</b></div><div class="sp"></div><label class="l">المبلغ المسدد الآن</label><input class="num money" id="pay_a" inputmode="decimal" value="${left}"><div class="sp"></div><label class="chk2"><input type="checkbox" id="pay_t"> تسجيل كدفعة عميل (تدخل الخزنة والحسابات)</label><div class="sp"></div><div><label class="l">طريقة الدفع</label>${pmSel('pay_m')}</div>`,
+    async m => {
+      const amt = r2(num($('#pay_a', m).value)); if (!(amt > 0)) throw new Error('أدخل مبلغاً صحيحاً'); if (amt > left + 0.005) throw new Error('المبلغ أكبر من المتبقي في الدفعة');
+      const toT = $('#pay_t', m).checked, meth = $('#pay_m', m).value;
+      const { error } = await sb.from('installments').update({ paid_amount: r2(already + amt), paid_to_treasury: toT || !!r.treasury }).eq('id', r.id); if (error) throw error;
+      if (toT) { const { error: e2 } = await sb.from('sales').insert({ customer_id: c.id, invoice_no: today(), inv_type: 'اجل', invoice_value: 0, commission: 0, credit: 0, payments: amt, pay_method: meth, sale_date: today(), term: (lastPick('term') || settings().current_term || 'الاول') }); if (e2) throw e2; }
+      invalidate('installments', 'sales'); await load('installments', 'sales'); toast(toT ? 'تم السداد وتسجيله كدفعة عميل ✔' : 'تم السداد في الجدول فقط ✔'); route();
+    });
   }
   body();
   if (!admin) return $('#iprn').onclick = () => printDialog(instCustCfg(c), {});
