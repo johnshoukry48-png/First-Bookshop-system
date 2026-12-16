@@ -383,6 +383,10 @@ function adjAgg(kind, term, rg) {
   (S.data.adjustments || []).forEach(r => { if (r.kind !== kind || !termOk(r.term, term) || !inR(r.adj_date, rg)) return; const a = m.get(r[key]) || { d: 0, p: 0 }; if (r.direction === 'drawn') a.d += num(r.amount); else a.p += num(r.amount); m.set(r[key], a); });
   return m;
 }
+/** مرتجعات العملاء + (بالسالب) ما خُصم منها لسداد فواتير: يُستخدم في الأرصدة وكشوف الحساب */
+const custReturns = () => S.data.customer_returns.concat(S.data.sales.filter(r => num(r.ret_used) > 0).map(r => ({ id: 'd' + r.id, customer_id: r.customer_id, amount: -num(r.ret_used), return_date: r.sale_date, term: r.term, note: 'مخصوم لفاتورة ' + (r.invoice_no || ''), _ded: true })));
+/** رصيد المرتجع المتاح لعميل (إجمالي المرتجعات − ما خُصم) مع استثناء فاتورة جارى تعديلها */
+const retAvail = (cid, exceptSaleId) => r2(sum(S.data.customer_returns.filter(r => r.customer_id === cid), r => num(r.amount)) - sum(S.data.sales.filter(r => r.customer_id === cid && r.id !== exceptSaleId), r => num(r.ret_used)));
 function retAgg(list, key, term, rg) {
   const m = new Map();
   list.forEach(r => { if (!inR(r.return_date, rg)) return; const a = m.get(r[key]) || { t1: 0, t2: 0, all: 0 }; if (r.term === 'الاول') a.t1 += num(r.amount); else a.t2 += num(r.amount); if (termOk(r.term, term)) a.all += num(r.amount); m.set(r[key], a); });
@@ -392,7 +396,7 @@ const BKEYS = ['w', 'p', 'adj', 'net', 'ret', 'netR', 'r1', 'net1', 'r2', 'net2'
 function customerBalances(term, showHidden, rg) {
   const agg = new Map();
   S.data.sales.forEach(r => { if (!termOk(r.term, term) || !inR(r.sale_date, rg)) return; const a = agg.get(r.customer_id) || { w: 0, p: 0, c: 0 }; a.w += num(r.credit); a.p += num(r.payments); a.c += num(r.commission); agg.set(r.customer_id, a); });
-  const ret = retAgg(S.data.customer_returns, 'customer_id', term, rg), adj = adjAgg('c', term, rg);
+  const ret = retAgg(custReturns(), 'customer_id', term, rg), adj = adjAgg('c', term, rg);
   const st = settings(), ratio = num(st.credit_alert_ratio || 0.9), basis = st.credit_alert_basis || 'payments';
   const rows = [];
   S.data.customers.forEach(c => {
@@ -466,8 +470,8 @@ function treasuryChain() {
 const TERMS = ['الاول', 'الثانى'];
 const ENT = {
   sales: { table: 'sales', title: 'المبيعات', dateKey: 'sale_date', ref: 'customers', refKey: 'customer_id', refLabel: 'اسم العميل', per: true, term: true,
-    fields: [['invoice_no', 'رقم الفاتورة', 'text'], ['customer_id', 'اسم العميل', 'ref'], ['inv_type', 'نوع الفاتورة', 'text'], ['invoice_value', 'قيمة الفاتورة', 'num'], ['commission', 'العمولة', 'num'], ['credit', 'الاجل', 'num'], ['payments', 'الدفعات', 'num'], ['pay_method', 'طريقة الدفع', 'pm'], ['sale_date', 'التاريخ', 'date'], ['term', 'الترم', 'term']],
-    cols: ['invoice_no', 'customer_id', 'inv_type', 'invoice_value', 'commission', 'credit', 'due', 'payments', 'pay_method', 'sale_date', 'term'], sums: ['invoice_value', 'commission', 'credit', 'due', 'payments'] },
+    fields: [['invoice_no', 'رقم الفاتورة', 'text'], ['customer_id', 'اسم العميل', 'ref'], ['inv_type', 'نوع الفاتورة', 'text'], ['invoice_value', 'قيمة الفاتورة', 'num'], ['commission', 'العمولة', 'num'], ['credit', 'الاجل', 'num'], ['payments', 'الدفعات', 'num'], ['pay_method', 'طريقة الدفع', 'pm'], ['sale_date', 'التاريخ', 'date'], ['term', 'الترم', 'term'], ['ret_used', 'مخصوم من المرتجع', 'num'], ['note', 'ملاحظات', 'text']],
+    cols: ['invoice_no', 'customer_id', 'inv_type', 'invoice_value', 'commission', 'credit', 'due', 'payments', 'pay_method', 'sale_date', 'term', 'ret_used', 'note'], sums: ['invoice_value', 'commission', 'credit', 'due', 'payments', 'ret_used'] },
   purchases: { table: 'purchases', title: 'المشتريات', dateKey: 'purchase_date', ref: 'publishers', refKey: 'publisher_id', refLabel: 'اسم الناشر', per: true, term: true,
     fields: [['publisher_id', 'اسم الناشر', 'ref'], ['cash_purchases', 'مشتريات نقدى', 'num'], ['credit_purchases', 'مشتريات اجل', 'num'], ['payments', 'دفعات ناشرين', 'num'], ['pay_method', 'طريقة الدفع', 'pm0'], ['purchase_date', 'التاريخ', 'date'], ['term', 'الترم', 'term']],
     cols: ['publisher_id', 'cash_purchases', 'credit_purchases', 'payments', 'pay_method', 'purchase_date', 'term'], sums: ['cash_purchases', 'credit_purchases', 'payments'] },
@@ -481,7 +485,7 @@ const ENT = {
     fields: [['publisher_id', 'اسم الناشر', 'ref'], ['amount', 'قيمة المرتجع', 'num'], ['return_date', 'التاريخ', 'date'], ['term', 'الترم', 'term'], ['note', 'ملاحظة', 'text']],
     cols: ['publisher_id', 'amount', 'return_date', 'term', 'note'], sums: ['amount'] }
 };
-const LAB = { invoice_no: 'رقم الفاتورة', customer_id: 'اسم العميل', publisher_id: 'اسم الناشر', invoice_value: 'قيمة الفاتورة', commission: 'العمولة', credit: 'الاجل', payments: 'الدفعات', sale_date: 'التاريخ', purchase_date: 'التاريخ', expense_date: 'التاريخ', return_date: 'التاريخ', term: 'الترم', cash_purchases: 'مشتريات نقدى', credit_purchases: 'مشتريات اجل', category: 'البند', amount: 'المبلغ', description: 'بيان', note: 'ملاحظة', period: 'الشهر', pay_method: 'طريقة الدفع', inv_type: 'نوع الفاتورة', due: 'المستحق للدفع' };
+const LAB = { ret_used: 'مخصوم من المرتجع', invoice_no: 'رقم الفاتورة', customer_id: 'اسم العميل', publisher_id: 'اسم الناشر', invoice_value: 'قيمة الفاتورة', commission: 'العمولة', credit: 'الاجل', payments: 'الدفعات', sale_date: 'التاريخ', purchase_date: 'التاريخ', expense_date: 'التاريخ', return_date: 'التاريخ', term: 'الترم', cash_purchases: 'مشتريات نقدى', credit_purchases: 'مشتريات اجل', category: 'البند', amount: 'المبلغ', description: 'بيان', note: 'ملاحظة', period: 'الشهر', pay_method: 'طريقة الدفع', inv_type: 'نوع الفاتورة', due: 'المستحق للدفع' };
 ENT.adj_c = { ref: 'customers', refLabel: 'اسم العميل' }; ENT.adj_p = { ref: 'publishers', refLabel: 'اسم الناشر' };
 /* حالة الفلاتر/الترتيب/الشهر لكل صفحة: تُحفظ في المتصفح وتبقى بعد الحفظ والتحديث والخروج والدخول */
 const UI_KEY = 'bk_ui_state_v1';
@@ -502,7 +506,7 @@ function cellVal(ent, row, k) {
   if (k === 'due') return (row.inv_type || 'اجل') === 'نقدى' ? num(row.invoice_value) - num(row.commission) : 0;
   return row[k];
 }
-function isNum(k) { return ['due', 'invoice_value', 'commission', 'credit', 'payments', 'cash_purchases', 'credit_purchases', 'amount'].includes(k); }
+function isNum(k) { return ['ret_used', 'due', 'invoice_value', 'commission', 'credit', 'payments', 'cash_purchases', 'credit_purchases', 'amount'].includes(k); }
 
 /* ---- تثبيت آخر اختيار في نماذج الإدخال الجديدة (الترم / طريقة الدفع / نوع الفاتورة دائماً — والتاريخ طول ما الصفحة مفتوحة) ---- */
 const stkMem = {};
@@ -516,32 +520,42 @@ function salesForm(row, idp) {
   return `<div><label class="l" for="${id('invoice_no')}">رقم الفاتورة (تلقائي)</label><input id="${id('invoice_no')}" class="num" value="${esc(row ? row.invoice_no : (S.nextInvNo || ''))}"></div>
    <div><label class="l" for="${id('customer_id')}">اسم العميل</label><input id="${id('customer_id')}" list="${idp}_dl" data-ref="customers" autocomplete="off" value="${esc(row ? refName('sales', row) : '')}" placeholder="اكتب أو اختر — الجديد يُضاف تلقائياً"><datalist id="${idp}_dl">${S.data.customers.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist></div>
    <div><label class="l" for="${id('inv_type')}">نوع الفاتورة</label><select id="${id('inv_type')}"><option ${(v.inv_type || 'اجل') === 'اجل' ? 'selected' : ''}>اجل</option><option ${v.inv_type === 'نقدى' ? 'selected' : ''}>نقدى</option></select></div>
-   <div><label class="l" for="${id('invoice_value')}">قيمة الفاتورة</label><input id="${id('invoice_value')}" class="num money" inputmode="decimal" value="${mv(v.invoice_value)}" placeholder="0"></div>
+   <div><label class="l" for="${id('invoice_value')}">قيمة الفاتورة</label><input id="${id('invoice_value')}" class="num money" inputmode="decimal" value="${mv(row ? r2(num(v.invoice_value) + num(v.ret_used)) : v.invoice_value)}" placeholder="0"></div>
+   <div><label class="l" for="${id('ret_used')}">خصم من رصيد المرتجع</label><input id="${id('ret_used')}" class="num money" inputmode="decimal" value="${mv(v.ret_used)}" placeholder="0"><div class="mut" style="font-size:12px;margin-top:3px">المتاح: <b class="num" id="${id('retav')}">—</b> <a href="#" id="${id('retmax')}" style="margin-inline-start:8px">خصم الحد الأقصى</a></div></div>
+   <div><label class="l">الصافي بعد الخصم</label><div class="due num" id="${id('net')}">0.00</div></div>
    <div><label class="l" for="${id('commission')}">العمولة</label><input id="${id('commission')}" class="num money" inputmode="decimal" value="${mv(v.commission)}" placeholder="0"></div>
    <div><label class="l" for="${id('credit')}">الاجل</label><input id="${id('credit')}" class="num money" inputmode="decimal" value="${mv(v.credit)}" placeholder="0"></div>
    <div><label class="l" id="${id('duel')}">المستحق</label><div class="due num" id="${id('due')}">0.00</div></div>
    <div><label class="l" for="${id('payments')}">دفعة مدفوعة (إن وُجدت)</label><input id="${id('payments')}" class="num money" inputmode="decimal" value="${mv(v.payments)}" placeholder="0"></div>
    <div><label class="l" for="${id('pay_method')}">طريقة الدفع</label>${pmSel(id('pay_method'), v.pay_method, true)}</div>
    <div id="${id('pendw')}" style="display:none"><label class="chk2"><input type="checkbox" id="${id('pending')}" ${v.is_pending ? 'checked' : ''}> معلقة (نقدى لم يُسدد بعد)</label></div>
+   <div style="grid-column:1/-1"><label class="l" for="${id('note')}">ملاحظات</label><input id="${id('note')}" value="${esc(v.note || '')}" placeholder="اختياري — مثال: فاتورة بقيمة 0 / خصم مرتجع"></div>
    <div><label class="l" for="${id('sale_date')}">التاريخ</label><input id="${id('sale_date')}" type="date" value="${esc(v.sale_date || today())}"></div>
    <div><label class="l" for="${id('term')}">الترم</label><select id="${id('term')}">${TERMS.map(x => `<option ${((v.term || st.current_term || 'الاول') === x) ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`;
 }
+/** حساب الفاتورة: gross = قيمة الفاتورة المكتوبة، D = المخصوم من المرتجع، الصافي rem = gross − العمولة − D (الخصم حده الأقصى gross − العمولة)؛ rem=0 ⇒ القيمة والعمولة والأجل 0، وإلا القيمة = gross − D والعمولة كاملة والأجل = rem */
+function salesCalc(gross, ded, comm) { const rem = Math.max(0, r2(gross - comm - ded)); if (rem <= 0) return { net: 0, c: 0, credit: 0, rem: 0 }; return { net: r2(gross - ded), c: r2(comm), credit: rem, rem }; }
 function wireSales(idp, row) {
   const g = k => $('#' + idp + '_' + k); if (!g('inv_type')) return;
   let manual = !!row && (row.inv_type || 'اجل') !== 'نقدى' && Math.abs(num(row.credit) - (num(row.invoice_value) - num(row.commission))) > .005, typeTouched = !!row;
+  const custId = () => { const cu = S.data.customers.find(x => norm(x.name) === norm(g('customer_id').value)); return cu ? cu.id : null; };
+  const avail = () => { const id = custId(); return id ? retAvail(id, row && row.id) : 0; };
   const upd = () => {
-    const cash = g('inv_type').value === 'نقدى', v = num(g('invoice_value').value), c = num(g('commission').value), p = num(g('payments').value), cr = g('credit');
-    if (cash) { cr.value = '0'; cr.readOnly = true; } else { cr.readOnly = false; if (!manual) { const d = r2(v - c); cr.value = d ? mv(d) : ''; } }
-    g('duel').textContent = cash ? 'المستحق للدفع' : 'الأجل المستحق'; g('due').textContent = fmt(cash ? v - c : num(cr.value));
-    const showP = cash && v > 0; g('pendw').style.display = showP ? '' : 'none'; if (!showP) g('pending').checked = false;
-    const needM = p > 0 || (cash && v > 0 && !g('pending').checked), pm = g('pay_method'); pm.disabled = !needM;
+    const cash = g('inv_type').value === 'نقدى', V = num(g('invoice_value').value), D = num(g('ret_used').value), C = num(g('commission').value), p = num(g('payments').value), cr = g('credit');
+    const av = avail(); g('retav').textContent = custId() ? fmt(av) : '—';
+    const k = salesCalc(V, D, C); g('net').textContent = fmt(k.rem);
+    if (cash) { cr.value = '0'; cr.readOnly = true; } else { cr.readOnly = false; if (!manual || (k.rem <= 0 && (V > 0 || D > 0))) { cr.value = k.credit ? mv(k.credit) : ''; if (k.rem <= 0 && (V > 0 || D > 0)) manual = false; } }
+    g('duel').textContent = cash ? 'المستحق للدفع' : 'الأجل المستحق'; g('due').textContent = fmt(cash ? k.rem : num(cr.value));
+    const showP = cash && k.rem > 0; g('pendw').style.display = showP ? '' : 'none'; if (!showP) g('pending').checked = false;
+    const needM = p > 0 || (cash && k.rem > 0 && !g('pending').checked), pm = g('pay_method'); pm.disabled = !needM;
     if (!needM) pm.value = ''; else if (!pm.value) pm.value = stkGet('sales','pay_method','نقدى') || 'نقدى';
   };
   g('credit').addEventListener('input', () => { manual = true; upd(); });
-  ['invoice_value', 'commission', 'payments'].forEach(k => g(k).addEventListener('input', upd));
+  ['invoice_value', 'commission', 'payments', 'ret_used'].forEach(k => g(k).addEventListener('input', upd));
+  g('retmax').addEventListener('click', e => { e.preventDefault(); const V = num(g('invoice_value').value); g('ret_used').value = mv(Math.max(0, Math.min(avail(), r2(V - num(g('commission').value))))); manual = false; upd(); });
   g('inv_type').addEventListener('change', () => { typeTouched = true; manual = false; upd(); });
   g('pending').addEventListener('change', upd);
-  g('customer_id').addEventListener('input', () => { if (typeTouched) return; const cu = S.data.customers.find(x => norm(x.name) === norm(g('customer_id').value)); if (cu) { g('inv_type').value = cu.type === 'نقدى' ? 'نقدى' : 'اجل'; manual = false; upd(); } });
+  g('customer_id').addEventListener('input', () => { upd(); if (typeTouched) return; const cu = S.data.customers.find(x => norm(x.name) === norm(g('customer_id').value)); if (cu) { g('inv_type').value = cu.type === 'نقدى' ? 'نقدى' : 'اجل'; manual = false; upd(); } });
   upd();
 }
 function wirePurch(idp) {
@@ -550,15 +564,20 @@ function wirePurch(idp) {
   ['cash_purchases', 'payments'].forEach(k => g(k).addEventListener('input', upd)); upd();
 }
 function wireForm(ent, idp, row) { if (ent === 'sales') wireSales(idp, row); else if (ent === 'purchases') wirePurch(idp); }
-async function readSales(idp) {
+async function readSales(idp, row) {
   const g = k => $('#' + idp + '_' + k), cash = g('inv_type').value === 'نقدى';
-  const rec = { invoice_no: g('invoice_no').value.trim(), customer_id: await resolveRef('sales', g('customer_id').value), inv_type: g('inv_type').value, invoice_value: r2(num(g('invoice_value').value)), commission: r2(num(g('commission').value)), payments: r2(num(g('payments').value)), sale_date: g('sale_date').value, term: g('term').value };
-  rec.is_pending = cash && rec.invoice_value > 0 && g('pending').checked; rec.credit = cash ? 0 : r2(num(g('credit').value));
+  const cid = await resolveRef('sales', g('customer_id').value), V = r2(num(g('invoice_value').value)), D = r2(num(g('ret_used').value)), k = salesCalc(V, D, r2(num(g('commission').value)));
+  if (D < 0) throw new Error('المخصوم من المرتجع لا يمكن أن يكون سالباً');
+  { const mx = Math.max(0, r2(V - r2(num(g('commission').value)))); if (D > mx + .005) throw new Error(`أقصى خصم من المرتجع لهذه الفاتورة ${fmt(mx)} (قيمة الفاتورة − العمولة)`); }
+  if (D > 0) { const av = retAvail(cid, row && row.id); if (D > av + .005) throw new Error(`رصيد المرتجع المتاح للعميل ${fmt(av)} فقط — لا يمكن خصم ${fmt(D)}`); }
+  const rec = { invoice_no: g('invoice_no').value.trim(), customer_id: cid, inv_type: g('inv_type').value, invoice_value: k.net, ret_used: D, commission: k.c, payments: r2(num(g('payments').value)), note: g('note').value.trim(), sale_date: g('sale_date').value, term: g('term').value };
+  rec.is_pending = cash && k.rem > 0 && g('pending').checked; rec.credit = cash ? 0 : r2(num(g('credit').value));
+  if (k.rem <= 0 && (V > 0 || D > 0)) rec.credit = 0;
   if (!rec.sale_date) throw new Error('التاريخ مطلوب');
-  if (!rec.invoice_value && !rec.payments && !rec.credit) throw new Error('أدخل قيمة فاتورة أو أجل أو دفعة');
-  const needM = rec.payments > 0 || (cash && rec.invoice_value > 0 && !rec.is_pending);
+  if (!V && !rec.payments && !rec.credit && !rec.invoice_no) throw new Error('أدخل رقم الفاتورة أو قيمة أو أجل أو دفعة');
+  const needM = rec.payments > 0 || (cash && k.rem > 0 && !rec.is_pending);
   rec.pay_method = needM ? (g('pay_method').value || 'نقدى') : '';
-  if (!rec.invoice_value && !rec.credit && !rec.invoice_no) rec.invoice_no = rec.sale_date;   // دفعة بدون فاتورة: يُكتب التاريخ في خانة رقم الفاتورة
+  if (!k.net && !rec.credit && !rec.invoice_no) rec.invoice_no = rec.sale_date;
   return rec;
 }
 async function createPending(sale) {
@@ -603,8 +622,8 @@ async function resolveRef(ent, name) {
   const { data, error } = await sb.from(e.ref).insert(rec).select().single(); if (error) throw error;
   S.data[e.ref].push(data); toast(`➕ أُضيف ${e.ref === 'customers' ? 'عميل' : 'ناشر'} جديد: ${name}`); return data.id;
 }
-async function readForm(ent, idp) {
-  if (ent === 'sales') return readSales(idp);
+async function readForm(ent, idp, row) {
+  if (ent === 'sales') return readSales(idp, row);
   const e = ENT[ent], rec = {};
   for (const [k, , t] of e.fields) {
     const el = $('#' + idp + '_' + k); let v = el.value;
@@ -672,7 +691,7 @@ function editModal(ent, row, done) {
   m.innerHTML = `<div class="m"><h3>تعديل سجل — ${e.title}</h3><div class="grid g2" id="ef">${formHtml(ent, row, 'ef')}</div><div class="sp"></div><div class="row"><button class="btn fit" id="efS">💾 حفظ التعديل</button><button class="btn gh fit" id="efC">إلغاء</button></div></div>`;
   document.body.appendChild(m); wireForm(ent, 'ef', row);
   $('#efC').onclick = () => m.remove();
-  $('#efS').onclick = async () => { try { const rec = await readForm(ent, 'ef'); const { error } = await sb.from(e.table).update(rec).eq('id', row.id); if (error) throw error;
+  $('#efS').onclick = async () => { try { const rec = await readForm(ent, 'ef', row); const { error } = await sb.from(e.table).update(rec).eq('id', row.id); if (error) throw error;
       if (ent === 'sales' && isAdmin()) { if (rec.is_pending && !row.is_pending) await createPending({ ...row, ...rec }); else if (!rec.is_pending && row.is_pending) { await sb.from('pending_items').delete().eq('sale_id', row.id).eq('settled', false); invalidate('pending_items'); } }
       m.remove(); toast('تم التعديل ✔'); done(); } catch (err) { if (err.message !== 'تم الإلغاء') toast(err.message, 1); } };
 }
@@ -819,9 +838,9 @@ function stmtRows(isC, ent, o) {
   const dk = isC ? 'sale_date' : 'purchase_date', rg = { from: o.from || '', to: o.to || '' }, tm = o.term || '', inv = { i1: o.i1 || '', i2: o.i2 || '' }, hasInv = isC && (inv.i1 || inv.i2);
   const rows = (isC ? S.data.sales.filter(r => r.customer_id === ent.id) : S.data.purchases.filter(r => r.publisher_id === ent.id))
     .filter(r => termOk(r.term, tm) && inR(r[dk], rg) && (!isC || invOk(r.invoice_no, inv)))
-    .map(r => { const pmv = pmDisp(isC ? 'sales' : 'purchases', r); return { kind: 'حركة', k: 0, id: r.id, invoice_no: r.invoice_no || '', commission: num(r.commission), cash_purchases: num(r.cash_purchases), credit: num(isC ? r.credit : r.credit_purchases), payments: num(r.payments), ret: 0, pm: pmv, date: r[dk], term: r.term, note: '' }; });
+    .map(r => { const pmv = pmDisp(isC ? 'sales' : 'purchases', r); return { kind: 'حركة', k: 0, id: r.id, invoice_no: r.invoice_no || '', commission: num(r.commission), cash_purchases: num(r.cash_purchases), credit: num(isC ? r.credit : r.credit_purchases), payments: num(r.payments), ret: 0, pm: pmv, date: r[dk], term: r.term, note: isC ? [r.note || '', num(r.ret_used) > 0 ? 'خُصم ' + fmt(r.ret_used) + ' من المرتجع' : ''].filter(Boolean).join(' — ') : '' }; });
   if (!hasInv) {
-    (isC ? S.data.customer_returns.filter(r => r.customer_id === ent.id) : S.data.publisher_returns.filter(r => r.publisher_id === ent.id)).filter(r => termOk(r.term, tm) && inR(r.return_date, rg))
+    (isC ? custReturns().filter(r => r.customer_id === ent.id) : S.data.publisher_returns.filter(r => r.publisher_id === ent.id)).filter(r => termOk(r.term, tm) && inR(r.return_date, rg))
       .forEach(r => rows.push({ kind: 'مرتجع', k: 1, id: r.id, invoice_no: '', commission: 0, cash_purchases: 0, credit: 0, payments: 0, ret: num(r.amount), pm: '', date: r.return_date, term: r.term, note: r.note || '' }));
     (S.data.adjustments || []).filter(r => r.kind === (isC ? 'c' : 'p') && (isC ? r.customer_id : r.publisher_id) === ent.id && termOk(r.term, tm) && inR(r.adj_date, rg))
       .forEach(r => rows.push({ kind: 'تسوية', k: 2, id: r.id, invoice_no: '', commission: 0, cash_purchases: 0, credit: r.direction === 'drawn' ? num(r.amount) : 0, payments: r.direction === 'paid' ? num(r.amount) : 0, ret: 0, pm: '', date: r.adj_date, term: r.term, note: (r.direction === 'paid' ? 'تضاف على المدفوع' : 'تضاف على المسحوب') + (r.note ? ' — ' + r.note : '') + ' (بدون خزنة)' }));
