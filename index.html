@@ -308,7 +308,7 @@ const invKey = r => { const x = String(r.invoice_no == null ? '' : r.invoice_no)
 const invCmp = (a, b) => { const x = invKey(a), y = invKey(b); return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2], 'en', { numeric: true }) || a.id - b.id; };
 async function nextInv() {
   if (isAdmin() && Array.isArray(S.data.sales)) {   // آخر فاتورة أُدخلت فعلاً (الأحدث تسجيلاً) + 1
-    const last = S.data.sales.filter(r => /^\d{1,9}$/.test(String(r.invoice_no || '')) && (num(r.invoice_value) || num(r.credit))).sort((a, b) => b.id - a.id)[0];
+    const last = S.data.sales.filter(r => /^\d{1,9}$/.test(String(r.invoice_no || '')) && !(num(r.payments) > 0 && !num(r.invoice_value) && !num(r.credit) && !num(r.ret_used))).sort((a, b) => b.id - a.id)[0];
     return String(last ? +last.invoice_no + 1 : 1);
   }
   try { const { data, error } = await sb.rpc('next_invoice_no'); if (!error && data != null) return String(data); } catch (e) {}
@@ -521,10 +521,10 @@ function salesForm(row, idp) {
    <div><label class="l" for="${id('customer_id')}">اسم العميل</label><input id="${id('customer_id')}" list="${idp}_dl" data-ref="customers" autocomplete="off" value="${esc(row ? refName('sales', row) : '')}" placeholder="اكتب أو اختر — الجديد يُضاف تلقائياً"><datalist id="${idp}_dl">${S.data.customers.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist></div>
    <div><label class="l" for="${id('inv_type')}">نوع الفاتورة</label><select id="${id('inv_type')}"><option ${(v.inv_type || 'اجل') === 'اجل' ? 'selected' : ''}>اجل</option><option ${v.inv_type === 'نقدى' ? 'selected' : ''}>نقدى</option></select></div>
    <div><label class="l" for="${id('invoice_value')}">قيمة الفاتورة</label><input id="${id('invoice_value')}" class="num money" inputmode="decimal" value="${mv(row ? r2(num(v.invoice_value) + num(v.ret_used)) : v.invoice_value)}" placeholder="0"></div>
-   <div><label class="l" for="${id('ret_used')}">خصم من رصيد المرتجع</label><input id="${id('ret_used')}" class="num money" inputmode="decimal" value="${mv(v.ret_used)}" placeholder="0"><div class="mut" style="font-size:12px;margin-top:3px">المتاح: <b class="num" id="${id('retav')}">—</b> <a href="#" id="${id('retmax')}" style="margin-inline-start:8px">خصم الحد الأقصى</a></div></div>
-   <div><label class="l">الصافي بعد الخصم</label><div class="due num" id="${id('net')}">0.00</div></div>
    <div><label class="l" for="${id('commission')}">العمولة</label><input id="${id('commission')}" class="num money" inputmode="decimal" value="${mv(v.commission)}" placeholder="0"></div>
    <div><label class="l" for="${id('credit')}">الاجل</label><input id="${id('credit')}" class="num money" inputmode="decimal" value="${mv(v.credit)}" placeholder="0"></div>
+   <div><label class="l" for="${id('ret_used')}">خصم من رصيد المرتجع</label><input id="${id('ret_used')}" class="num money" inputmode="decimal" value="${mv(v.ret_used)}" placeholder="0"><div class="mut" style="font-size:12px;margin-top:3px">المتاح: <b class="num" id="${id('retav')}">—</b> <a href="#" id="${id('retmax')}" style="margin-inline-start:8px;display:inline-block;background:#2563eb;color:#fff;padding:2px 10px;border-radius:999px;font-weight:700;text-decoration:none">خصم الحد الأقصى</a></div></div>
+   <div><label class="l">الصافي بعد الخصم</label><div class="due num" id="${id('net')}">0.00</div></div>
    <div><label class="l" id="${id('duel')}">المستحق</label><div class="due num" id="${id('due')}">0.00</div></div>
    <div><label class="l" for="${id('payments')}">دفعة مدفوعة (إن وُجدت)</label><input id="${id('payments')}" class="num money" inputmode="decimal" value="${mv(v.payments)}" placeholder="0"></div>
    <div><label class="l" for="${id('pay_method')}">طريقة الدفع</label>${pmSel(id('pay_method'), v.pay_method, true)}</div>
@@ -659,11 +659,19 @@ async function pageGrid(ent) {
     if (ent === 'sales' && gs.sort === 'inv') sortSales(rows); else if (gs.sort === 'reg') rows.sort((a, b) => a.id - b.id); else rows.sort((a, b) => String(a[e.dateKey]).localeCompare(String(b[e.dateKey])) || a.id - b.id);
     const shown = rows.slice(-gs.limit);
     const canEdit = r => canWrite() && (admin || (r.created_by === me.id && Date.now() - new Date(r.created_at).getTime() < 864e5));
-    $('#gridbox').innerHTML = `<div class="mut" style="margin-bottom:6px">عدد السجلات: <b class="num">${rows.length}</b></div><div class="tw"><table><thead><tr><th>#</th>${e.cols.map(k => `<th class="${isNum(k) ? 'n' : ''}">${LAB[k]}</th>`).join('')}${e.per && admin ? '<th>الشهر</th>' : ''}<th class="noprint"></th></tr></thead><tbody>
-      ${shown.map((r, i) => `<tr data-id="${r.id}"><td class="mut num">${i + 1}</td>${e.cols.map(k => { const v = cellVal(ent, r, k); return isNum(k) ? `<td class="n">${fmt(v)}</td>` : `<td>${esc(v)}</td>`; }).join('')}${e.per && admin ? `<td class="mut">${esc(monthLabel(r.period))}</td>` : ''}<td class="noprint">${canEdit(r) ? `<button class="btn gh sm" data-ed="${r.id}">✏️</button> <button class="btn gh sm" data-del="${r.id}">🗑️</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="20" class="mut" style="text-align:center;padding:24px">لا توجد سجلات</td></tr>`}</tbody>
-      ${admin || true ? `<tfoot><tr><td>الإجمالي</td>${e.cols.map(k => e.sums.includes(k) ? `<td class="n">${fmt(sum(rows, r => r[k]))}</td>` : '<td></td>').join('')}${e.per && admin ? '<td></td>' : ''}<td></td></tr></tfoot>` : ''}</table></div>
+    S.selMap = S.selMap || {}; const selS = S.selMap[ent] instanceof Set ? S.selMap[ent] : (S.selMap[ent] = new Set()); const selIds = new Set(rows.filter(canEdit).map(r => r.id)); [...selS].forEach(x => { if (!selIds.has(x)) selS.delete(x); });
+    const selOn = canWrite() && selIds.size > 0, selAll = selOn && shown.filter(canEdit).length > 0 && shown.filter(canEdit).every(r => selS.has(r.id));
+    $('#gridbox').innerHTML = `<div class="mut" style="margin-bottom:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">عدد السجلات: <b class="num">${rows.length}</b>${selOn ? ` <span class="num">— المحدد: <b id="selN">${selS.size}</b></span> <button class="btn gh sm" id="selAllB">☑️ تحديد الكل (${selIds.size})</button> <button class="btn sm" id="selDel" style="background:#dc2626;color:#fff;display:${selS.size ? '' : 'none'}">🗑️ حذف المحدد</button>` : ''}</div><div class="tw"><table><thead><tr>${selOn ? `<th class="noprint selc"><input type="checkbox" id="selTop" ${selAll ? 'checked' : ''} aria-label="تحديد الكل"></th>` : ''}<th>#</th>${e.cols.map(k => `<th class="${isNum(k) ? 'n' : ''}">${LAB[k]}</th>`).join('')}${e.per && admin ? '<th>الشهر</th>' : ''}<th class="noprint"></th></tr></thead><tbody>
+      ${shown.map((r, i) => `<tr data-id="${r.id}">${selOn ? `<td class="noprint selc">${canEdit(r) ? `<input type="checkbox" data-sel="${r.id}" ${selS.has(r.id) ? 'checked' : ''} aria-label="تحديد">` : ''}</td>` : ''}<td class="mut num">${i + 1}</td>${e.cols.map(k => { const v = cellVal(ent, r, k); return isNum(k) ? `<td class="n">${fmt(v)}</td>` : `<td>${esc(v)}</td>`; }).join('')}${e.per && admin ? `<td class="mut">${esc(monthLabel(r.period))}</td>` : ''}<td class="noprint">${canEdit(r) ? `<button class="btn gh sm" data-ed="${r.id}">✏️</button> <button class="btn gh sm" data-del="${r.id}">🗑️</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="20" class="mut" style="text-align:center;padding:24px">لا توجد سجلات</td></tr>`}</tbody>
+      ${admin || true ? `<tfoot><tr>${selOn ? '<td class="noprint"></td>' : ''}<td>الإجمالي</td>${e.cols.map(k => e.sums.includes(k) ? `<td class="n">${fmt(sum(rows, r => r[k]))}</td>` : '<td></td>').join('')}${e.per && admin ? '<td></td>' : ''}<td></td></tr></tfoot>` : ''}</table></div>
       ${rows.length > shown.length ? `<div style="text-align:center;margin-top:10px"><button class="btn gh" id="more">عرض الأقدم (${rows.length - shown.length})</button></div>` : ''}`;
     $('#more') && ($('#more').onclick = () => { gs.limit += 400; draw(); });
+    const selSync = () => { const n = $('#selN'), d = $('#selDel'); if (n) n.textContent = selS.size; if (d) d.style.display = selS.size ? '' : 'none'; const t = $('#selTop'); if (t) t.checked = shown.filter(canEdit).length > 0 && shown.filter(canEdit).every(r => selS.has(r.id)); };
+    $$('[data-sel]', el).forEach(c => c.onchange = () => { const id = +c.dataset.sel; c.checked ? selS.add(id) : selS.delete(id); selSync(); });
+    $('#selTop') && ($('#selTop').onchange = e2 => { shown.filter(canEdit).forEach(r => e2.target.checked ? selS.add(r.id) : selS.delete(r.id)); $$('[data-sel]', el).forEach(c => c.checked = e2.target.checked); selSync(); });
+    $('#selAllB') && ($('#selAllB').onclick = () => { const all = selS.size >= selIds.size; selIds.forEach(id => all ? selS.delete(id) : selS.add(id)); draw(); });
+    $('#selDel') && ($('#selDel').onclick = async () => { const ids = [...selS]; if (!ids.length) return; if (!confirm(`حذف ${ids.length} سجل نهائياً؟ لا يمكن التراجع.`)) return;
+      const rs = await Promise.all(ids.map(id => sb.from(e.table).delete().eq('id', id))); const bad = rs.filter(x => x.error); selS.clear(); invalidate(ent); await load(ent); draw(); if (bad.length) toast(`تعذر حذف ${bad.length}: ${bad[0].error.message}`, 1); else toast(`تم حذف ${ids.length} سجل`); });
     $$('[data-del]', el).forEach(b => b.onclick = async () => { if (!confirm('حذف هذا السجل نهائياً؟')) return; const { error } = await sb.from(e.table).delete().eq('id', +b.dataset.del); if (error) return toast(error.message, 1); invalidate(ent); await load(ent); draw(); toast('تم الحذف'); });
     $$('[data-ed]', el).forEach(b => b.onclick = () => editModal(ent, S.data[ent].find(x => x.id === +b.dataset.ed), () => { invalidate(ent); load(ent).then(draw); }));
   };
@@ -867,7 +875,7 @@ const mastersPrintCfg = isC => ({ key: 'ms' + (isC ? 'c' : 'p'), title: isC ? '�
   const enhance = () => {
     if (!mob()) return;
     document.querySelectorAll('#page table').forEach(tb => {
-      const ths = [...tb.querySelectorAll('thead th')]; if (!ths.length) return; if (ths.length <= 16) tb.classList.add('mc');
+      const ths = [...tb.querySelectorAll('thead th')]; if (!ths.length) return; if (ths.length <= 20) tb.classList.add('mc');
       tb.querySelectorAll('tbody tr:not([data-m]),tfoot tr:not([data-m])').forEach(tr => {
         tr.dataset.m = 1; const tds = [...tr.children]; if (tds.length === 1 && tds[0].colSpan > 1) return; const inFoot = tr.parentElement.tagName === 'TFOOT';
         tds.forEach((td, i) => { const lb = ((ths[i] || {}).textContent || '').trim(), txt = td.textContent.trim(), ctl = td.querySelector('input,select,textarea,button,a'), edit = td.querySelector('input:not([type=checkbox]),select,textarea');
