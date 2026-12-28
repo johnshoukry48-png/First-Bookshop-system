@@ -7,6 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#e8edee;--card:#f6f8f7;--tx:#26333b;--mu:#64737c;--bd:#d2dcdf;--ac:#3f7f9e;--ac2:#2f6682;--ok:#3d8b5f;--er:#c0504d;--wa:#b9802f;--side:#27373f;--sidetx:#d3dee2;--inp:#fbfcfb;--hd:#e2eaec;--sh:0 4px 18px rgba(30,50,60,.07)}
+a{color:var(--ac)}
 [data-theme=light]{--bg:#f3f5fa;--card:#fff;--tx:#162033;--mu:#6b7690;--bd:#e3e8f2;--ac:#2f5bea;--ac2:#1d3fb8;--ok:#16a34a;--er:#dc2626;--wa:#d97706;--side:#0f1b3d;--sidetx:#cdd6f0;--inp:#fff;--hd:#f0f3fa;--sh:0 6px 24px rgba(20,35,80,.08)}
 [data-theme=sepia]{--bg:#efe6d3;--card:#f9f3e5;--tx:#3a3226;--mu:#7b6d59;--bd:#dfd1b3;--ac:#9a6a2e;--ac2:#7d5321;--ok:#5f8a4b;--er:#b4503f;--wa:#b07a28;--side:#3b3023;--sidetx:#e6dac3;--inp:#fffaf0;--hd:#eee2c6;--sh:0 4px 18px rgba(70,50,20,.08)}
 [data-theme=dark]{--bg:#1a2026;--card:#232b32;--tx:#d9dfe4;--mu:#97a4ae;--bd:#37424b;--ac:#6fa9c9;--ac2:#4f8fb2;--ok:#5fb383;--er:#e07a74;--wa:#d8a24e;--side:#141a1f;--sidetx:#c4d0d6;--inp:#1c2329;--hd:#2b343c;--sh:0 4px 18px rgba(0,0,0,.35)}
@@ -72,7 +73,7 @@ tfoot td,tr.totrow td{background:var(--hd);background:color-mix(in srgb,var(--wa
 @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
 tr.totrow td:first-child,tfoot td:first-child{color:var(--wa)!important}.ta{position:fixed;z-index:200;background:var(--card);border:1px solid var(--ac);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-height:42vh;overflow:auto;-webkit-overflow-scrolling:touch}.ta div{padding:11px 12px;border-bottom:1px solid var(--bd);cursor:pointer}.ta div.on,.ta div:hover{background:var(--hd)}.ta b{color:var(--ac)}.dirtybar{position:sticky;bottom:0;background:var(--card);border-top:2px solid var(--ac);padding:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;z-index:5}tr.dirty td{background:rgba(217,119,6,.12)}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.rcard{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid var(--bd);border-radius:14px;text-decoration:none;color:var(--tx);background:var(--card);min-height:64px}.rcard:hover,.rcard:active{border-color:var(--ac);background:var(--hd)}.rcard .ri{font-size:26px}.rcard small{display:block;color:var(--mu);font-size:12px;margin-top:2px}.chips{display:flex;gap:6px;flex-wrap:wrap}
-.ps-past td{background:rgba(22,163,74,.16)}.ps-late td{background:rgba(220,38,38,.20);color:#b91c1c;font-weight:700}.ps-next td{background:rgba(120,120,120,.07)}.late-r td{background:rgba(220,38,38,.14)}.bdg{background:#dc2626;color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-inline-start:4px}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi{border:1px solid var(--bd);border-radius:12px;padding:10px 12px}.kpi small{display:block;color:var(--mu)}.kpi b{font-size:18px}.kpi.red{border-color:#dc2626;background:rgba(220,38,38,.12)}.kpi.red b{color:#dc2626}
+.ps-past td{background:color-mix(in srgb,var(--ok) 20%,var(--card));color:var(--tx)}.ps-late td{background:color-mix(in srgb,var(--er) 22%,var(--card));color:var(--tx);font-weight:700}.ps-next td{background:color-mix(in srgb,var(--mu) 10%,var(--card));color:var(--tx)}.late-r td{background:color-mix(in srgb,var(--er) 18%,var(--card));color:var(--tx)}tr.late-r a,tr.ps-late a,tr.ps-past a,tr.ps-next a{color:var(--tx)!important;text-decoration:underline;font-weight:800}tr.late-r td.neg,tr.ps-late td.neg,tr.late-r .neg{color:var(--er);filter:brightness(1.15)}[data-theme=dark] tr.late-r td.neg,[data-theme=dark] tr.late-r .neg{color:#ffb4ae}.bdg{background:#dc2626;color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-inline-start:4px}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi{border:1px solid var(--bd);border-radius:12px;padding:10px 12px}.kpi small{display:block;color:var(--mu)}.kpi b{font-size:18px}.kpi.red{border-color:#dc2626;background:rgba(220,38,38,.12)}.kpi.red b{color:var(--er)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:70;padding:14px}
 .modal .m{background:var(--card);border-radius:16px;padding:20px;width:100%;max-width:620px;max-height:92vh;overflow:auto}
 .bar{display:flex;align-items:flex-end;gap:10px;height:150px;padding:8px 4px 0}.bar .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%;font-size:11px;color:var(--mu)}
@@ -151,15 +152,18 @@ table th,table td{text-align:center!important}td input,td select{text-align:cent
   .tw{border:0;max-height:none;overflow:visible;border-radius:0}
   table.mc,table.mc tbody,table.mc tfoot{display:block;width:100%}
   table.mc thead{display:none}
-  table.mc tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:9px;box-shadow:var(--sh)}
-  table.mc td{display:block;padding:0;border:0;white-space:normal;min-width:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
-  table.mc td::before{content:attr(data-l);display:block;font-size:11px;color:var(--mu);font-weight:700;margin-bottom:1px}
+  table.mc tr{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 14px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:9px 12px;margin-bottom:8px;box-shadow:var(--sh)}
+  table.mc td{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;border:0;border-bottom:1px solid color-mix(in srgb,var(--bd) 55%,transparent);white-space:normal;min-width:0;font-size:14px;font-weight:700;overflow-wrap:anywhere;text-align:left}
+  table.mc td::before{content:attr(data-l);flex:none;max-width:48%;font-size:11.5px;color:var(--mu);font-weight:600;text-align:right}
+  table.mc td[colspan]{display:block;grid-column:1/-1;text-align:center;border:0;padding:14px 0;color:var(--mu)}table.mc td[colspan]::before{display:none}
+  table.mc td a{color:var(--ac)}
   table.mc td.idx,table.mc td.z{display:none}
   table.mc td.w,table.mc td.tt,table.mc td.act{grid-column:1/-1}
-  table.mc td.tt{font-size:16px;font-weight:800;padding-bottom:5px;border-bottom:1px dashed var(--bd)}table.mc td.tt::before{display:none}
-  table.mc td.n{text-align:right}
-  table.mc td.act{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;padding-top:4px}table.mc td.act::before{display:none}
-  table.mc td.chk{display:flex;align-items:center;gap:10px}table.mc td.chk::before{margin:0;font-size:13px}
+  table.mc td.tt{display:block;font-size:16px;font-weight:800;padding:0 0 6px;border-bottom:1px dashed var(--bd);text-align:right}table.mc td.tt::before{display:none}table.mc td.tt a{color:var(--ac);text-decoration:none}
+  table.mc td.w{display:block;text-align:right}table.mc td.w::before{display:block;max-width:none;margin-bottom:1px}table.mc td.tt::before{display:none!important}table.mc td input[type=checkbox]{accent-color:var(--ac)}table.mc tr.late-r,table.mc tr.ps-late{background:color-mix(in srgb,var(--er) 14%,var(--card))!important;border-color:color-mix(in srgb,var(--er) 55%,var(--bd))}table.mc tr.late-r td,table.mc tr.ps-late td,table.mc tr.ps-past td,table.mc tr.ps-next td{background:transparent!important}
+  table.mc td.n{text-align:left}
+  table.mc td.act{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;padding-top:6px;border:0}table.mc td.act::before{display:none}
+  table.mc td.chk{position:absolute;top:8px;left:10px;width:auto;padding:0;border:0;z-index:2}table.mc td.chk::before{display:none}table.mc td.chk input{width:22px;height:22px}table.mc tr:has(td.chk) td.tt{padding-left:34px}
   table.mc td input:not([type=checkbox]),table.mc td select{width:100%}
   table.mc tfoot tr,table.mc tr.totrow{background:color-mix(in srgb,var(--wa) 30%,var(--card))!important;border:2px solid var(--wa)}
   table.mc tfoot td,table.mc tr.totrow td{position:static!important;border:0!important;background:transparent!important;font-weight:900!important}
@@ -334,7 +338,7 @@ function parseCsv(text) {
 /* ============================ الحالة ============================ */
 let sb = null, me = null;      // me = { id, email, role, full_name, active }
 const S = { data: {}, loading: {} };
-const TABLES = { customers: 'name', publishers: 'name', sales: 'id', purchases: 'id', expenses: 'id', customer_returns: 'id', publisher_returns: 'id', treasury_months: 'month', pending_items: 'id', adjustments: 'id', installments: 'id', pub_schedule: 'id', transfers: 'id', app_settings: 'key' };
+const TABLES = { customers: 'name', publishers: 'name', sales: 'id', purchases: 'id', expenses: 'id', customer_returns: 'id', publisher_returns: 'id', treasury_months: 'month', pending_items: 'id', adjustments: 'id', installments: 'id', pub_schedule: 'id', transfers: 'id', shipping: 'id', app_settings: 'key' };
 async function fetchAll(table) {
   let out = [], from = 0;
   for (;;) {
@@ -351,7 +355,7 @@ async function fetchAll(table) {
 async function load(...keys) {
   await Promise.all(keys.map(async k => {
     if (S.data[k]) return;
-    if (!S.loading[k]) S.loading[k] = fetchAll(k).then(d => { S.data[k] = d; S.loading[k] = null; }).catch(e => { S.loading[k] = null; throw e; });
+    if (!S.loading[k]) S.loading[k] = fetchAll(k).then(d => { S.data[k] = d; S.loading[k] = null; }).catch(e => { S.loading[k] = null; if (k === 'shipping') { S.data[k] = []; return; } throw e; });
     await S.loading[k];
   }));
 }
@@ -393,26 +397,28 @@ function retAgg(list, key, term, rg) {
   return m;
 }
 const BKEYS = ['w', 'p', 'adj', 'net', 'ret', 'netR', 'r1', 'net1', 'r2', 'net2'];
-function customerBalances(term, showHidden, rg) {
+function customerBalances(term, showHidden, rg, withShip) {
   const agg = new Map();
   S.data.sales.forEach(r => { if (!termOk(r.term, term) || !inR(r.sale_date, rg)) return; const a = agg.get(r.customer_id) || { w: 0, p: 0, c: 0 }; a.w += num(r.credit); a.p += num(r.payments); a.c += num(r.commission); agg.set(r.customer_id, a); });
+  const shm = new Map(); (S.data.shipping || []).forEach(r => { if (!termOk(r.term, term) || !inR(r.ship_date, rg)) return; shm.set(r.customer_id, (shm.get(r.customer_id) || 0) + num(r.total)); });
   const ret = retAgg(custReturns(), 'customer_id', term, rg), adj = adjAgg('c', term, rg);
   const st = settings(), ratio = num(st.credit_alert_ratio || 0.9), basis = st.credit_alert_basis || 'payments';
   const rows = [];
   S.data.customers.forEach(c => {
     if (!showHidden && !c.show_in_balances) return;
     const a = agg.get(c.id), rr = ret.get(c.id) || { t1: 0, t2: 0, all: 0 }, ad = adj.get(c.id) || { d: 0, p: 0 };
-    if (!a && !rr.t1 && !rr.t2 && !ad.d && !ad.p) return;
-    const w = (a ? a.w : 0) + ad.d, p = (a ? a.p : 0) + ad.p, com = a ? a.c : 0, net = w - p;
+    const sv = withShip ? (shm.get(c.id) || 0) : 0;
+    if (!a && !rr.t1 && !rr.t2 && !ad.d && !ad.p && !sv) return;
+    const w0 = (a ? a.w : 0) + ad.d, p = (a ? a.p : 0) + ad.p, com = a ? a.c : 0, net0 = w0 - p, w = w0 + sv, net = w - p;   // الشحن يدخل الأرصدة فقط (withShip) ولا يدخل الحد الائتماني/التنبيهات/الأقساط
     const lim = c.credit_limit == null ? null : num(c.credit_limit);
-    const test = basis === 'balance' ? net : p;
-    rows.push({ id: c.id, name: c.name, type: c.type, w, p, adj: ad.d - ad.p, net, com, ret: rr.all, netR: net - rr.all, pct: w ? p / w : null, limit: lim,
+    const test = basis === 'balance' ? net0 : p;
+    rows.push({ id: c.id, name: c.name, type: c.type, w, ship: sv, p, adj: ad.d - ad.p, net, com, ret: rr.all, netR: net - rr.all, pct: w ? p / w : null, limit: lim,
       alert: lim != null && test >= lim * ratio ? 'اقترب من التجاوز' : '',
       r1: rr.t1, net1: net - rr.t1, rr1: w ? rr.t1 / w : null,
       r2: rr.t2, net2: net - rr.t2, pct2: (w - rr.t2) ? p / (w - rr.t2) : null, hidden: !c.show_in_balances });
   });
   rows.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-  const t = rows.reduce((o, r) => { [...BKEYS, 'com'].forEach(k => o[k] += r[k]); return o; }, { w: 0, p: 0, adj: 0, net: 0, com: 0, ret: 0, netR: 0, r1: 0, net1: 0, r2: 0, net2: 0 });
+  const t = rows.reduce((o, r) => { [...BKEYS, 'com', 'ship'].forEach(k => o[k] += r[k]); return o; }, { ship: 0, w: 0, p: 0, adj: 0, net: 0, com: 0, ret: 0, netR: 0, r1: 0, net1: 0, r2: 0, net2: 0 });
   t.pct = t.w ? t.p / t.w : null; t.rr1 = t.w ? t.r1 / t.w : null; t.pct2 = (t.w - t.r2) ? t.p / (t.w - t.r2) : null;
   return { rows, total: t };
 }
@@ -443,11 +449,11 @@ function treasuryChain() {
   const sal = S.data.sales, pur = S.data.purchases, exp = S.data.expenses, pend = S.data.pending_items;
   const out = []; let prev = null;
   months.forEach(m => {
-    const k = m.month, sm = sal.filter(r => r.period === k), pm = pur.filter(r => r.period === k), em = exp.filter(r => r.period === k);
+    const k = m.month, sm = sal.filter(r => r.period === k), pm = pur.filter(r => r.period === k), em = exp.filter(r => r.period === k), shm = (S.data.shipping || []).filter(r => (r.period || String(r.ship_date).slice(0, 7)) === k);
     const opening = m.opening_override != null ? num(m.opening_override) : (prev ? prev.closing : 0);
     const salesV = sum(sm, r => r.invoice_value), collect = sum(sm, r => r.payments);
     const o = { month: k, row: m, opening, salesV, collect, inTotal: opening + salesV + collect,
-      expenses: sum(em, r => r.amount), commission: sum(sm, r => r.commission), creditSales: sum(sm, r => r.credit),
+      expenses: sum(em, r => r.amount), commission: sum(sm, r => r.commission), ship: sum(shm, r => r.total), creditSales: sum(sm, r => r.credit) + sum(shm, r => r.total),
       pubPay: sum(pm, r => r.payments), cashPurch: sum(pm, r => r.cash_purchases) };
     o.outTotal = o.expenses + o.commission + o.creditSales + o.pubPay + o.cashPurch;
     o.bm = Object.fromEntries([...PMS, 'معلق'].map(x => [x, { in: 0, out: 0 }]));
@@ -455,6 +461,7 @@ function treasuryChain() {
     sm.forEach(r => { o.bm[r.is_pending ? 'معلق' : pmOf(r)].in += num(r.invoice_value) - num(r.commission) - num(r.credit) + num(r.payments); });
     pm.forEach(r => { o.bm[pmOf(r)].out += num(r.payments) + num(r.cash_purchases); });
     em.forEach(r => { o.bm[pmOf(r)].out += num(r.amount); });
+    o.bm['نقدى'].out += o.ship;   // شحن العملاء: ينقص النقدى كأنه مدفوع للعميل (عمود الأجل)
     o.closing = o.inTotal - o.outTotal;                         // خزينة جديدة (خزنة ورقى)
     o.pending = sum(pend.filter(p => pendActive(p, k)), p => p.amount);   // المعلق: يُحتسب كمبلغ موجود (فواتير نقدى لم تسدد / سلف)
     o.holdings = num(m.cash_box) + num(m.drawer) + num(m.post) + num(m.bank);
@@ -835,11 +842,11 @@ const gridPrintCfg = ent => {
     } };
 };
 const balPrintCfg = isC => {
-  const cols = isC ? [['name', 'اسم العميل', 't', 0, 1], ['w', 'المسحوبات', 'm', 1, 1], ['p', 'المدفوعات', 'm', 1, 1], ['adj', 'تسويات (بدون خزنة)', 'm', 1, 1], ['net', 'الصافي', 'm', 1, 1], ['ret', 'المرتجع', 'm', 1, 1], ['netR', 'الصافي بعد المرتجع', 'm', 1, 1], ['com', 'العمولة', 'm', 1, 1], ['pct', 'النسبة المدفوعة', 'p', 0, 1], ['limit', 'الحد الائتماني', 'm', 0, 0], ['alert', 'التنبيه', 't', 0, 0], ['r1', 'مرتجع الترم الاول', 'm', 1, 0], ['net1', 'الصافى بعد المرتجع (ت1)', 'm', 1, 0], ['rr1', 'نسبة المرتجع', 'p', 0, 0], ['r2', 'مرتجع الترم التانى', 'm', 1, 0], ['net2', 'الصافي بعد المرتجع (ت2)', 'm', 1, 0], ['pct2', 'النسبه المدفوعة (ت2)', 'p', 0, 0]]
+  const cols = isC ? [['name', 'اسم العميل', 't', 0, 1], ['w', 'المسحوبات', 'm', 1, 1], ['ship', 'منها شحن', 'm', 1, 0], ['p', 'المدفوعات', 'm', 1, 1], ['adj', 'تسويات (بدون خزنة)', 'm', 1, 1], ['net', 'الصافي', 'm', 1, 1], ['ret', 'المرتجع', 'm', 1, 1], ['netR', 'الصافي بعد المرتجع', 'm', 1, 1], ['com', 'العمولة', 'm', 1, 1], ['pct', 'النسبة المدفوعة', 'p', 0, 1], ['limit', 'الحد الائتماني', 'm', 0, 0], ['alert', 'التنبيه', 't', 0, 0], ['r1', 'مرتجع الترم الاول', 'm', 1, 0], ['net1', 'الصافى بعد المرتجع (ت1)', 'm', 1, 0], ['rr1', 'نسبة المرتجع', 'p', 0, 0], ['r2', 'مرتجع الترم التانى', 'm', 1, 0], ['net2', 'الصافي بعد المرتجع (ت2)', 'm', 1, 0], ['pct2', 'النسبه المدفوعة (ت2)', 'p', 0, 0]]
     : [['name', 'اسم الناشر', 't', 0, 1], ['w', 'المسحوبات', 'm', 1, 1], ['p', 'الدفعات', 'm', 1, 1], ['adj', 'تسويات (بدون خزنة)', 'm', 1, 1], ['net', 'الصافي', 'm', 1, 1], ['ret', 'المرتجع', 'm', 1, 1], ['netR', 'الصافي بعد المرتجع', 'm', 1, 1], ['pct', 'النسبه المدفوعة', 'p', 0, 1], ['r1', 'مرتجع الترم الاول', 'm', 1, 0], ['net1', 'الصافى بعد المرتجع (ت1)', 'm', 1, 0], ['pct1', 'النسبة المدفوعة (ت1)', 'p', 0, 0], ['r2', 'مرتجع الترم التانى', 'm', 1, 0], ['net2', 'الصافي بعد المرتجع (ت2)', 'm', 1, 0], ['pct2', 'النسبه المدفوعة (ت2)', 'p', 0, 0]];
   return { key: 'bal2' + (isC ? 'c' : 'p'), title: isC ? 'أرصدة العملاء' : 'أرصدة الناشرين', filters: { date: true, term: true, hidden: true },
     cols: cols.map(([k, l, t, sm, on]) => ({ k, l, t, sum: !!sm, off: !on })),
-    build(o) { const d = (isC ? customerBalances : publisherBalances)(o.term || 'الكل', o.hidden, (o.from || o.to) ? { from: o.from, to: o.to } : null); return { rows: d.rows, total: { ...d.total, name: 'الاجمالى' } }; } };
+    build(o) { const d = (isC ? (a, b, c) => customerBalances(a, b, c, true) : publisherBalances)(o.term || 'الكل', o.hidden, (o.from || o.to) ? { from: o.from, to: o.to } : null); return { rows: d.rows, total: { ...d.total, name: 'الاجمالى' } }; } };
 };
 /** كشف حساب: حركات + مرتجعات + تسويات في صف واحد لكل بند مع الصافي التراكمي بعد المرتجع */
 function stmtRows(isC, ent, o) {
@@ -850,18 +857,25 @@ function stmtRows(isC, ent, o) {
   if (!hasInv) {
     (isC ? custReturns().filter(r => r.customer_id === ent.id) : S.data.publisher_returns.filter(r => r.publisher_id === ent.id)).filter(r => termOk(r.term, tm) && inR(r.return_date, rg))
       .forEach(r => rows.push({ kind: 'مرتجع', k: 1, id: r.id, invoice_no: '', commission: 0, cash_purchases: 0, credit: 0, payments: 0, ret: num(r.amount), pm: '', date: r.return_date, term: r.term, note: r.note || '' }));
+    if (isC && o.ship !== false) (S.data.shipping || []).filter(r => r.customer_id === ent.id && termOk(r.term, tm) && inR(r.ship_date, rg)).forEach(r => rows.push({ kind: 'شحن', k: 0.5, id: r.id, invoice_no: '', commission: 0, cash_purchases: 0, credit: num(r.total), payments: 0, ret: 0, pm: '', date: r.ship_date, term: r.term, ship: num(r.total), note: 'شحن شغل — ' + num(r.bags) + ' شوال × ' + fmt(r.bag_price) + (r.note ? ' — ' + r.note : '') }));
     (S.data.adjustments || []).filter(r => r.kind === (isC ? 'c' : 'p') && (isC ? r.customer_id : r.publisher_id) === ent.id && termOk(r.term, tm) && inR(r.adj_date, rg))
       .forEach(r => rows.push({ kind: 'تسوية', k: 2, id: r.id, invoice_no: '', commission: 0, cash_purchases: 0, credit: r.direction === 'drawn' ? num(r.amount) : 0, payments: r.direction === 'paid' ? num(r.amount) : 0, ret: 0, pm: '', date: r.adj_date, term: r.term, note: (r.direction === 'paid' ? 'تضاف على المدفوع' : 'تضاف على المسحوب') + (r.note ? ' — ' + r.note : '') + ' (بدون خزنة)' }));
   }
   rows.sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.k - b.k || a.id - b.id);
   let run = 0; rows.forEach(r => { run += r.credit - r.payments - r.ret; r.run = run; });
-  const total = { kind: 'الإجمالي', commission: sum(rows, r => r.commission), cash_purchases: sum(rows, r => r.cash_purchases), credit: sum(rows, r => r.credit), payments: sum(rows, r => r.payments), ret: sum(rows, r => r.ret), run };
+  const total = { kind: 'الإجمالي', commission: sum(rows, r => r.commission), cash_purchases: sum(rows, r => r.cash_purchases), credit: sum(rows, r => r.credit), payments: sum(rows, r => r.payments), ret: sum(rows, r => r.ret), ship: sum(rows, r => r.ship || 0), bags: 0, run };
   return { rows, total };
 }
 const stmtCols = isC => (isC ? [['kind', 'النوع', 't'], ['invoice_no', 'رقم الفاتورة', 't'], ['commission', 'العمولة', 'm', 1], ['credit', 'المسحوب', 'm', 1], ['payments', 'الدفعات', 'm', 1], ['ret', 'المرتجع', 'm', 1], ['pm', 'طريقة الدفع', 't'], ['date', 'التاريخ', 't'], ['term', 'الترم', 't'], ['run', 'الصافي بعد المرتجع (تراكمي)', 'm'], ['note', 'ملاحظة', 't']]
   : [['kind', 'النوع', 't'], ['cash_purchases', 'مشتريات نقدى', 'm', 1], ['credit', 'المسحوب', 'm', 1], ['payments', 'الدفعات', 'm', 1], ['ret', 'المرتجع', 'm', 1], ['pm', 'طريقة الدفع', 't'], ['date', 'التاريخ', 't'], ['term', 'الترم', 't'], ['run', 'الصافي بعد المرتجع (تراكمي)', 'm'], ['note', 'ملاحظة', 't']]).map(([k, l, t, sm]) => ({ k, l, t, sum: !!sm }));
-const stmtPrintCfg = (isC, ent) => ({ key: 'st2' + (isC ? 'c' : 'p'), title: 'كشف حساب ' + (isC ? 'عميل: ' : 'ناشر: ') + ent.name, filters: { date: true, invoice: isC, term: true },
-  cols: stmtCols(isC).map(c => ({ ...c, off: c.k === 'note' && false })), build(o) { return stmtRows(isC, ent, o); } });
+const stmtPrintCfg = (isC, ent, shipOn) => ({ key: 'st2' + (isC ? 'c' : 'p'), title: 'كشف حساب ' + (isC ? 'عميل: ' : 'ناشر: ') + ent.name, filters: { date: true, invoice: isC, term: true },
+  cols: stmtCols(isC).map(c => ({ ...c, off: c.k === 'note' && false })), build(o) { return stmtRows(isC, ent, { ...o, ship: shipOn !== false }); } });
+const shipStmtCfg = ent => ({ key: 'shipst', title: 'كشف حساب شحن العميل: ' + ent.name, filters: { date: true, term: true },
+  cols: [{ k: 'date', l: 'التاريخ', t: 't' }, { k: 'bags', l: 'عدد الشوالات', t: 'm', sum: true }, { k: 'bag_price', l: 'سعر الشوال', t: 'm' }, { k: 'total', l: 'الإجمالي', t: 'm', sum: true }, { k: 'term', l: 'الترم', t: 't' }, { k: 'note', l: 'ملاحظة', t: 't' }],
+  build(o) { return { rows: (S.data.shipping || []).filter(r => r.customer_id === ent.id && dOk(r.ship_date, o) && (!o.term || r.term === o.term)).sort((a, b) => String(a.ship_date).localeCompare(String(b.ship_date)) || a.id - b.id).map(r => ({ date: r.ship_date, bags: r.bags, bag_price: r.bag_price, total: r.total, term: r.term, note: 'شحن شغل' + (r.note ? ' — ' + r.note : '') })) }; } });
+const shipAllCfg = () => ({ key: 'shipall', title: 'شحن العملاء', filters: { date: true, term: true, ref: { label: 'العميل', list: S.data.customers } },
+  cols: [{ k: 'date', l: 'التاريخ', t: 't' }, { k: 'name', l: 'العميل', t: 't' }, { k: 'bags', l: 'عدد الشوالات', t: 'm', sum: true }, { k: 'bag_price', l: 'سعر الشوال', t: 'm' }, { k: 'total', l: 'الإجمالي', t: 'm', sum: true }, { k: 'term', l: 'الترم', t: 't' }, { k: 'note', l: 'ملاحظة', t: 't' }],
+  build(o) { const nm = id => (S.data.customers.find(x => x.id === id) || {}).name || ''; return { rows: (S.data.shipping || []).filter(r => dOk(r.ship_date, o) && (!o.term || r.term === o.term) && (!o.ref || norm(nm(r.customer_id)).includes(norm(o.ref)))).sort((a, b) => String(a.ship_date).localeCompare(String(b.ship_date)) || a.id - b.id).map(r => ({ date: r.ship_date, name: nm(r.customer_id), bags: r.bags, bag_price: r.bag_price, total: r.total, term: r.term, note: r.note || '' })) }; } });
 const mastersPrintCfg = isC => ({ key: 'ms' + (isC ? 'c' : 'p'), title: isC ? 'قائمة العملاء' : 'قائمة الناشرين', filters: {},
   cols: isC ? [{ k: 'name', l: 'الاسم', t: 't' }, { k: 'type', l: 'النوع', t: 't' }, { k: 'credit_limit', l: 'الحد الائتماني', t: 'm' }, { k: 'show', l: 'يظهر في الأرصدة', t: 't', off: true }] : [{ k: 'name', l: 'الاسم', t: 't' }, { k: 'show', l: 'يظهر في الأرصدة', t: 't', off: true }],
   build() { return { rows: (isC ? S.data.customers : S.data.publishers).slice().sort((a, b) => a.name.localeCompare(b.name, 'ar')).map(x => ({ ...x, show: x.show_in_balances ? 'نعم' : 'لا' })) }; } });
@@ -920,6 +934,7 @@ function pmMoves() {
     if (cashIn !== 0) mv.push({ d: r.sale_date, src: 0, id: r.id, kind: 'مبيعات نقدى', name: nm('customers', r.customer_id), ref: r.invoice_no || '', win: cashIn, wout: 0, pm: m, term: r.term });
     if (num(r.payments)) mv.push({ d: r.sale_date, src: 0, id: r.id, kind: 'تحصيل من عميل', name: nm('customers', r.customer_id), ref: r.invoice_no || '', win: num(r.payments), wout: 0, pm: m, term: r.term });
   });
+  (S.data.shipping || []).forEach(r => { if (num(r.total)) mv.push({ d: r.ship_date, src: 0, id: r.id, kind: 'شحن عميل (آجل)', name: nm('customers', r.customer_id), ref: 'شحن ' + num(r.bags) + ' شوال', win: 0, wout: num(r.total), pm: 'نقدى', term: r.term }); });
   (S.data.purchases || []).forEach(r => { const m = pmOf(r);
     if (num(r.cash_purchases)) mv.push({ d: r.purchase_date, src: 1, id: r.id, kind: 'مشتريات نقدى', name: nm('publishers', r.publisher_id), ref: '', win: 0, wout: num(r.cash_purchases), pm: m, term: r.term });
     if (num(r.payments)) mv.push({ d: r.purchase_date, src: 1, id: r.id, kind: 'دفعة لناشر', name: nm('publishers', r.publisher_id), ref: '', win: 0, wout: num(r.payments), pm: m, term: r.term }); });
@@ -967,6 +982,7 @@ function dailyMoves() {
     if (num(r.payments)) mv.push({ ...b, kind: 'تحصيل من عميل', collect: num(r.payments) });
     if (num(r.commission)) mv.push({ ...b, kind: 'عمولة', comm: num(r.commission) });
     if (num(r.credit)) mv.push({ ...b, kind: 'مبيعات آجل (تُخصم)', credit: num(r.credit) }); });
+  (S.data.shipping || []).forEach(r => { if (num(r.total)) mv.push({ d: r.ship_date, src: 0, id: r.id, name: nm('customers', r.customer_id), ref: 'شحن ' + num(r.bags) + ' شوال', pm: 'نقدى', period: r.period, kind: 'شحن عميل (آجل — تُخصم)', credit: num(r.total) }); });
   (S.data.purchases || []).forEach(r => { const b = { d: r.purchase_date, src: 1, id: r.id, name: nm('publishers', r.publisher_id), ref: '', pm: pmOf(r), period: r.period };
     if (num(r.cash_purchases)) mv.push({ ...b, kind: 'مشتريات نقدى', cashP: num(r.cash_purchases) });
     if (num(r.payments)) mv.push({ ...b, kind: 'دفعة لناشر', pubPay: num(r.payments) }); });
@@ -1013,6 +1029,8 @@ const REPORTS = [
   { k: 'paysum-c', g: 'sc', i: '📊', t: 'ملخص دفعات العملاء', d: 'إجمالي كل عميل', cfg: () => payRepCfg(true, true) },
   { k: 'bal-c', g: 'sc', i: '⚖️', t: 'أرصدة العملاء', d: 'المسحوب والمدفوع والمتبقي', cfg: () => balPrintCfg(true) },
   { k: 'stmt-c', g: 'sc', i: '📄', t: 'كشف حساب عميل', d: 'اختر العميل', needs: 'c', cfg: ent => stmtPrintCfg(true, ent) },
+  { k: 'ship-c', g: 'sc', i: '🚚', t: 'كشف حساب شحن العميل', d: 'عدد الشوالات وسعر الشوال والإجمالي', needs: 'c', cfg: ent => shipStmtCfg(ent) },
+  { k: 'ship-all', g: 'sc', i: '🚚', t: 'شحن العملاء (كل العملاء)', d: 'كل عمليات الشحن', cfg: () => shipAllCfg() },
   { k: 'ret-c', g: 'sc', i: '↩️', t: 'مرتجعات العملاء', d: '', cfg: () => gridPrintCfg('customer_returns') },
   { k: 'adj-c', g: 'sc', i: '➕', t: 'تسويات العملاء', d: 'بدون خزنة', cfg: () => adjRepCfg(true) },
   { k: 'purchases', g: 'pp', i: '📦', t: 'المشتريات', d: 'الفواتير والدفعات بترتيب التسجيل', cfg: () => gridPrintCfg('purchases') },
@@ -1035,7 +1053,7 @@ const REPORTS = [
   { k: 'list-p', g: 'ot', i: '📋', t: 'قائمة الناشرين', d: '', cfg: () => mastersPrintCfg(false) }
 ];
 async function pageReports(key) {
-  await load('customers', 'publishers', 'sales', 'purchases', 'expenses', 'customer_returns', 'publisher_returns', 'adjustments', 'installments', 'app_settings', 'treasury_months', 'pending_items');
+  await load('shipping', 'customers', 'publishers', 'sales', 'purchases', 'expenses', 'customer_returns', 'publisher_returns', 'adjustments', 'installments', 'app_settings', 'treasury_months', 'pending_items');
   const gs = gridState.rep = gridState.rep || { k: '', f: {} };
   const rp = REPORTS.find(r => r.k === key);
   if (!rp) {
@@ -1182,7 +1200,7 @@ async function pagePubSchedule(pidArg) {
   }
   const monthsAvail = [...new Set(all.map(r => String(r.due_date).slice(0, 7)))].sort();
   const ovRows = pubs.map(x => { const sc = S.data.pub_schedule.filter(r => r.publisher_id === x.id), b = pbal.get(x.id), lim = x.credit_limit == null ? null : num(x.credit_limit), net = b ? b.netR : 0, rem = sum(sc.filter(r => !r.paid), r => psRem(r)), nxt = sc.filter(r => !r.paid).sort((a, b2) => String(a.due_date).localeCompare(String(b2.due_date)))[0], late = sc.some(r => !r.paid && r.due_date < td);
-    return { x, sc, lim, net, tot: sum(sc, r => num(r.amount)), paid: sum(sc, r => num(r.paid_amount)), rem, nxt, late, over: lim != null && net > lim + 0.009 }; }).filter(r => r.sc.length || r.net || r.lim != null);
+    return { x, sc, lim, net, tot: sum(sc, r => num(r.amount)), paid: sum(sc, r => num(r.paid_amount)), rem, nxt, late, over: lim != null && net > lim + 0.009 }; }).filter(r => r.sc.length);
   const ovCard = !pid ? `<div class="card"><h3 style="margin-top:0">🏢 الناشرون — الحد الائتماني والمستحق وجدول الدفعات</h3><div class="note">اضغط اسم الناشر لفتح جدول دفعاته بمواعيده وتفاصيله.</div><div class="tw"><table><thead><tr><th>الناشر</th><th class="n">الحد الائتماني</th><th class="n">اللي علينا (بعد المرتجع)</th><th class="n">إجمالي الجدول</th><th class="n">المسدد</th><th class="n">المتبقي من الجدول</th><th>الدفعة القادمة</th><th>الحالة</th></tr></thead><tbody>${ovRows.map(r => `<tr class="${r.late || r.over ? 'late-r' : ''}"><td><a href="#/pub-schedule/${r.x.id}"><b>${esc(r.x.name)}</b></a></td><td class="n">${r.lim == null ? '—' : fmt(r.lim)}</td><td class="n ${r.net > 0 ? 'neg' : ''}">${fmt(r.net)}</td><td class="n">${fmt(r.tot)}</td><td class="n">${fmt(r.paid)}</td><td class="n">${fmt(r.rem)}</td><td>${r.nxt ? `${esc(r.nxt.due_date)} — ${fmt(psRem(r.nxt))}` : '—'}</td><td>${r.over ? '<span class="tag er">⛔ تجاوز الحد</span>' : r.late ? '<span class="tag er">🔴 متأخر</span>' : r.nxt ? '<span class="tag ok">🟢 منتظم</span>' : '—'}</td></tr>`).join('') || '<tr><td colspan="8" class="mut" style="text-align:center;padding:22px">لا توجد جداول بعد — أضف أول دفعة من النموذج بالأسفل</td></tr>'}</tbody></table></div></div>` : '';
   const pb0 = pid ? pbal.get(pid) : null, pubHead = pid ? `<div class="row noprint"><div class="fit"><a class="btn gh" href="#/pub-schedule">← كل الناشرين</a></div></div><div class="card"><h3 style="margin-top:0">🗓️ جدول دفعات: ${esc(pub0.name)}</h3><div class="grid g4"><div class="kpi ${pub0.credit_limit != null && (pb0 ? pb0.netR : 0) > num(pub0.credit_limit) ? 'er' : ''}"><small>الحد الائتماني</small><b class="num">${pub0.credit_limit == null ? '—' : fmt(pub0.credit_limit)}</b></div><div class="kpi wa"><small>اللي علينا (الصافي بعد المرتجع)</small><b class="num">${fmt(pb0 ? pb0.netR : 0)}</b></div><div class="kpi"><small>إجمالي الجدول</small><b class="num">${fmt(sum(all, r => num(r.amount)))}</b></div><div class="kpi ok"><small>المسدد</small><b class="num">${fmt(sum(all, r => num(r.paid_amount)))}</b></div></div>${admin ? `<div class="row noprint" style="margin-top:10px;align-items:flex-end"><div class="fit"><label class="l">تعديل الحد الائتماني</label><input class="num money" id="plim" inputmode="decimal" value="${pub0.credit_limit == null ? '' : pub0.credit_limit}" placeholder="بدون حد"></div><div class="fit"><button class="btn" id="plimS">💾 حفظ الحد</button></div></div>` : ''}</div>` : '';
   $('#page').innerHTML = ovCard + pubHead + `<div class="note">🔔 التذكير قبل الموعد بـ <b>${N === 0 ? 'صفر (يوم الاستحقاق فقط)' : dayW(N)}</b> (تغيّره من <a href="#/settings" style="color:var(--ac)">الإعدادات ▸ التنبيهات</a>). ستجد الدفعات القريبة والمتأخرة في جرس 🔔 أعلى الصفحة، وتصلك إشعارات على الجهاز حتى لو الموقع مقفول بعد تفعيلها.</div>
@@ -1365,7 +1383,7 @@ async function pageInstallments(cidArg) {
 
 /* ============================ الصفحات ============================ */
 async function pageDashboard() {
-  await load('customers', 'publishers', 'sales', 'purchases', 'expenses', 'customer_returns', 'publisher_returns', 'treasury_months', 'pending_items', 'adjustments', 'installments', 'app_settings');
+  await load('shipping', 'customers', 'publishers', 'sales', 'purchases', 'expenses', 'customer_returns', 'publisher_returns', 'treasury_months', 'pending_items', 'adjustments', 'installments', 'app_settings');
   const chain = treasuryChain(); const sel = gridState.dash = gridState.dash || {};
   const withData = chain.filter(c => c.salesV || c.collect || c.expenses);
   const cur = sel.month || (withData.length ? withData[withData.length - 1].month : (chain[0] || {}).month);
@@ -1392,18 +1410,18 @@ async function pageDashboard() {
 }
 
 async function pageBalances(kind) {
-  await load('customers', 'publishers', 'sales', 'purchases', 'customer_returns', 'publisher_returns', 'adjustments', 'app_settings');
-  const gs = gridState['bal' + kind] = gridState['bal' + kind] || { term: 'الكل', hidden: false, q: '', tcols: false };
+  await load('shipping', 'customers', 'publishers', 'sales', 'purchases', 'customer_returns', 'publisher_returns', 'adjustments', 'app_settings');
+  const gs = gridState['bal' + kind] = gridState['bal' + kind] || { term: 'الكل', hidden: false, q: '', tcols: false, ship: true };
   const isC = kind === 'c';
   const TC = isC ? ['مرتجع الترم الاول', 'الصافى بعد المرتجع (ت1)', 'نسبة المرتجع', 'مرتجع الترم التانى', 'الصافي بعد المرتجع (ت2)', 'النسبه المدفوعة (ت2)'] : ['مرتجع الترم الاول', 'الصافى بعد المرتجع (ت1)', 'النسبة المدفوعة (ت1)', 'مرتجع الترم التانى', 'الصافي بعد المرتجع (ت2)', 'النسبه المدفوعة (ت2)'];
   const draw = () => {
-    const d = isC ? customerBalances(gs.term, gs.hidden) : publisherBalances(gs.term, gs.hidden);
+    const d = isC ? customerBalances(gs.term, gs.hidden, null, gs.ship !== false) : publisherBalances(gs.term, gs.hidden);
     const rows = d.rows.filter(r => !gs.q || norm(r.name).includes(norm(gs.q)));
-    const head0 = isC ? ['اسم العميل', 'المسحوبات', 'المدفوعات', 'تسويات', 'الصافي', 'المرتجع', 'الصافي بعد المرتجع', 'العمولة', 'النسبة المدفوعة', 'الحد الائتماني', 'التنبيه'] : ['اسم الناشر', 'المسحوبات', 'الدفعات', 'تسويات', 'الصافي', 'المرتجع', 'الصافي بعد المرتجع', 'النسبه المدفوعة'];
+    const head0 = isC ? ['اسم العميل', 'المسحوبات', 'منها شحن', 'المدفوعات', 'تسويات', 'الصافي', 'المرتجع', 'الصافي بعد المرتجع', 'العمولة', 'النسبة المدفوعة', 'الحد الائتماني', 'التنبيه'] : ['اسم الناشر', 'المسحوبات', 'الدفعات', 'تسويات', 'الصافي', 'المرتجع', 'الصافي بعد المرتجع', 'النسبه المدفوعة'];
     const head = gs.tcols ? [...head0, ...TC] : head0;
     const line = (r, tot) => {
       const nm = tot ? 'الاجمالى' : `<a href="#/stmt-${kind}/${r.id}" style="color:var(--ac);text-decoration:none">${esc(r.name)}</a>${r.hidden ? ' <span class="tag">مخفي في Excel</span>' : ''}`;
-      const core = [nm, fmt(r.w), fmt(r.p), `<span class="${cls(r.adj)}">${fmt(r.adj)}</span>`, `<span class="${cls(r.net)}">${fmt(r.net)}</span>`, fmt(r.ret), `<b class="${cls(r.netR)}">${fmt(r.netR)}</b>`];
+      const core = [nm, fmt(r.w), ...(isC ? [fmt(r.ship)] : []), fmt(r.p), `<span class="${cls(r.adj)}">${fmt(r.adj)}</span>`, `<span class="${cls(r.net)}">${fmt(r.net)}</span>`, fmt(r.ret), `<b class="${cls(r.netR)}">${fmt(r.netR)}</b>`];
       const base = isC ? [...core, fmt(r.com), pct(r.pct), tot ? '' : fmt(r.limit), tot ? '' : (r.alert ? `<span class="tag er">${r.alert}</span>` : '')] : [...core, pct(r.pct)];
       const tc = [fmt(r.r1), fmt(r.net1), pct(isC ? r.rr1 : r.pct1), fmt(r.r2), fmt(r.net2), pct(r.pct2)];
       return gs.tcols ? [...base, ...tc] : base;
@@ -1413,35 +1431,43 @@ async function pageBalances(kind) {
     $('#balbox').innerHTML = mv + `<div class="dt"><div class="mut" style="margin-bottom:6px">عدد الحسابات: <b class="num">${rows.length}</b></div><div class="tw"><table><thead><tr>${head.map((h, i) => `<th class="${i ? 'n' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${line(r).map((c, i) => `<td class="${i ? 'n' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr>${line(d.total, true).map((c, i) => `<td class="${i ? 'n' : ''}">${c}</td>`).join('')}</tr></tfoot></table></div></div>`;
     gs.rows = rows; gs.head = head; gs.line = line;
   };
-  $('#page').innerHTML = `<div class="card noprint"><div class="row"><div class="fit"><label class="l">الترم</label><select id="bt">${['الكل', ...TERMS].map(t => `<option ${gs.term === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div><label class="l">بحث</label><input id="bq" value="${esc(gs.q)}" placeholder="اسم الحساب"></div><div class="fit"><label class="chk" style="display:flex;gap:6px;align-items:center;margin-bottom:9px"><input type="checkbox" id="bh" ${gs.hidden ? 'checked' : ''}> إظهار الحسابات المخفية في Excel</label></div><div class="fit"><label class="chk" style="display:flex;gap:6px;align-items:center;margin-bottom:9px"><input type="checkbox" id="btc" ${gs.tcols ? 'checked' : ''}> أعمدة الترمين (Excel)</label></div><div class="fit"><button class="btn gh" id="bcsv">⬇️ CSV</button> <button class="btn gh" id="bprint">🖨️ طباعة</button></div></div></div><div class="note dt" style="margin-top:-4px">«تسويات» = عمولات/إضافات مسجلة في تبويب «تسويات الحساب» وتؤثر على الرصيد فقط، ولا تدخل الخزنة. «المرتجع» و«الصافي بعد المرتجع» بجوار كل حساب في نفس الصف.</div><div class="card" id="balbox"></div>`;
+  $('#page').innerHTML = `<div class="card noprint"><div class="row"><div class="fit"><label class="l">الترم</label><select id="bt">${['الكل', ...TERMS].map(t => `<option ${gs.term === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div><label class="l">بحث</label><input id="bq" value="${esc(gs.q)}" placeholder="اسم الحساب"></div><div class="fit"><label class="chk" style="display:flex;gap:6px;align-items:center;margin-bottom:9px"><input type="checkbox" id="bh" ${gs.hidden ? 'checked' : ''}> إظهار الحسابات المخفية في Excel</label></div>${isC ? `<div class="fit"><label class="chk" style="display:flex;gap:6px;align-items:center;margin-bottom:9px"><input type="checkbox" id="bsh" ${gs.ship !== false ? 'checked' : ''}> احتساب الشحن ضمن المسحوبات</label></div>` : ''}<div class="fit"><label class="chk" style="display:flex;gap:6px;align-items:center;margin-bottom:9px"><input type="checkbox" id="btc" ${gs.tcols ? 'checked' : ''}> أعمدة الترمين (Excel)</label></div><div class="fit"><button class="btn gh" id="bcsv">⬇️ CSV</button> <button class="btn gh" id="bprint">🖨️ طباعة</button></div></div></div><div class="note dt" style="margin-top:-4px">«تسويات» = عمولات/إضافات مسجلة في تبويب «تسويات الحساب» وتؤثر على الرصيد فقط، ولا تدخل الخزنة. «المرتجع» و«الصافي بعد المرتجع» بجوار كل حساب في نفس الصف.</div><div class="card" id="balbox"></div>`;
   draw();
-  $('#bt').onchange = e => { gs.term = e.target.value; draw(); }; $('#bq').oninput = e => { gs.q = e.target.value; draw(); }; $('#bh').onchange = e => { gs.hidden = e.target.checked; draw(); }; $('#btc').onchange = e => { gs.tcols = e.target.checked; draw(); };
+  $('#bt').onchange = e => { gs.term = e.target.value; draw(); }; $('#bq').oninput = e => { gs.q = e.target.value; draw(); }; $('#bh').onchange = e => { gs.hidden = e.target.checked; draw(); }; $('#btc').onchange = e => { gs.tcols = e.target.checked; draw(); }; if (isC) $('#bsh').onchange = e => { gs.ship = e.target.checked; draw(); };
   $('#bprint').onclick = () => printDialog(balPrintCfg(isC), { term: gs.term === 'الكل' ? '' : gs.term, hidden: gs.hidden });
   $('#bcsv').onclick = () => dl(isC ? 'ارصدة_العملاء.csv' : 'ارصدة_الناشرين.csv', toCsv(gs.head, gs.rows.map(r => gs.line(r).map(x => String(x).replace(/<[^>]*>/g, '').replace(/,/g, '')))));
 }
 
 async function pageStatement(kind, id) {
-  await load('customers', 'publishers', 'sales', 'purchases', 'customer_returns', 'publisher_returns', 'adjustments', 'app_settings');
+  await load('shipping', 'customers', 'publishers', 'sales', 'purchases', 'customer_returns', 'publisher_returns', 'adjustments', 'app_settings');
   const isC = kind === 'c'; const list = isC ? S.data.customers : S.data.publishers;
-  const gs = gridState['st' + kind] = gridState['st' + kind] || { term: 'الكل' }; if (id) gs.id = +id;
+  const gs = gridState['st' + kind] = gridState['st' + kind] || { term: 'الكل' }; if (id) gs.id = +id; if (!isC) gs.shipOnly = false;
   const draw = () => {
     const ent = list.find(x => x.id === gs.id);
     if (!ent) { $('#stbox').innerHTML = '<div class="mut">اختر ' + (isC ? 'عميلاً' : 'ناشراً') + ' لعرض كشف الحساب.</div>'; return; }
-    const { rows, total } = stmtRows(isC, ent, { term: gs.term === 'الكل' ? '' : gs.term }), cols = stmtCols(isC), net = total.credit - total.payments;
-    const cell = (c, r) => c.t === 'm' ? `<td class="n ${c.k === 'run' ? cls(r[c.k]) : ''}">${fmt(r[c.k])}</td>` : c.k === 'kind' && r.kind !== 'حركة' ? `<td><span class="tag ${r.kind === 'مرتجع' ? 'wa' : 'ok'}">${r.kind}</span></td>` : `<td${c.k === 'note' ? ' style="white-space:normal;min-width:160px"' : ''}>${esc(r[c.k])}</td>`;
+    if (isC && gs.shipOnly) {
+      const sc = shipStmtCfg(ent), sr = sc.build({ term: gs.term === 'الكل' ? '' : gs.term }).rows, tb = sum(sr, r => r.bags), tt = sum(sr, r => r.total);
+      $('#stbox').innerHTML = `<div class="note">🚚 كشف حساب شحن العميل — الشحن يُسجَّل على حسابه ضمن المسحوبات.</div><div class="grid g3"><div class="kpi"><small>عدد مرات الشحن</small><b class="num">${sr.length}</b></div><div class="kpi"><small>إجمالي الشوالات</small><b class="num">${fmt(tb)}</b></div><div class="kpi wa"><small>إجمالي الشحن</small><b class="num">${fmt(tt)}</b></div></div><div class="sp"></div><div class="tw"><table><thead><tr>${sc.cols.map(c => `<th class="${c.t === 'm' ? 'n' : ''}">${c.l}</th>`).join('')}</tr></thead><tbody>${sr.map(r => `<tr>${sc.cols.map(c => c.t === 'm' ? `<td class="n">${fmt(r[c.k])}</td>` : `<td${c.k === 'note' ? ' style="white-space:normal"' : ''}>${esc(r[c.k] == null ? '' : r[c.k])}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${sc.cols.length}" class="mut" style="text-align:center;padding:20px">لا يوجد شحن لهذا العميل</td></tr>`}</tbody>${sr.length ? `<tfoot><tr><td>الإجمالي</td><td class="n">${fmt(tb)}</td><td></td><td class="n">${fmt(tt)}</td><td></td><td></td></tr></tfoot>` : ''}</table></div>`;
+      gs.cur = { ent, rows: sr, cols: sc.cols }; return;
+    }
+    const { rows, total } = stmtRows(isC, ent, { term: gs.term === 'الكل' ? '' : gs.term, ship: gs.ship !== false }), cols = stmtCols(isC), net = total.credit - total.payments;
+    const cell = (c, r) => c.t === 'm' ? `<td class="n ${c.k === 'run' ? cls(r[c.k]) : ''}">${fmt(r[c.k])}</td>` : c.k === 'kind' && r.kind !== 'حركة' ? `<td><span class="tag ${r.kind === 'مرتجع' ? 'wa' : r.kind === 'شحن' ? 'in' : 'ok'}">${r.kind}</span></td>` : `<td${c.k === 'note' ? ' style="white-space:normal;min-width:160px"' : ''}>${esc(r[c.k])}</td>`;
     const nr = net - total.ret, kd = { 'حركة': '', 'مرتجع': 'wa', 'تسوية': 'ok' };
-    const mvs = `<div class="mv"><div class="shero ${nr > 0 ? 'wa' : 'ok'}"><small>الصافي بعد خصم المرتجع</small><b class="${cls(nr)}">${fmt(nr)}</b></div><div class="s4"><div><small>المسحوبات</small><span>${fmt(total.credit)}</span></div><div><small>الدفعات</small><span>${fmt(total.payments)}</span></div><div><small>المرتجع</small><span>${fmt(total.ret)}</span></div><div><small>${isC ? 'العمولة' : 'مشتريات نقدى'}</small><span>${fmt(isC ? total.commission : total.cash_purchases)}</span></div></div><div class="shd">الحركات <span class="mut">(${rows.length})</span></div>${rows.map(r => { const a = r.credit ? ['مسحوب', r.credit, 'out'] : r.payments ? ['دفعة', r.payments, 'in'] : r.ret ? ['مرتجع', r.ret, 'in'] : ['', 0, '']; return `<div class="sm ${a[2]}"><div class="sm1"><span class="sd">${esc(r.date || '')}</span>${r.kind === 'حركة' ? (r.invoice_no ? `<span class="sk">فاتورة ${esc(r.invoice_no)}</span>` : '') : `<span class="tag ${kd[r.kind]}">${r.kind}</span>`}${r.term ? `<span class="mut">${esc(r.term)}</span>` : ''}<span class="sa ${a[2]}"><bdi dir="ltr">${a[2] === 'in' ? '−' : '+'}${fmt(a[1])}</bdi></span></div><div class="sm2"><span>${a[0]}${r.credit && r.payments ? ' · دفعة ' + fmt(r.payments) : ''}${r.pm ? ' · ' + esc(r.pm) : ''}${r.commission ? ' · عمولة ' + fmt(r.commission) : ''}</span><span>الرصيد <b class="${cls(r.run)}">${fmt(r.run)}</b></span></div>${r.note ? `<div class="sm3">${esc(r.note)}</div>` : ''}</div>`; }).join('') || '<div class="mut" style="padding:14px;text-align:center">لا يوجد بيانات</div>'}</div>`;
-    $('#stbox').innerHTML = mvs + `<div class="dt"><div class="grid g4"><div class="kpi"><small>${isC ? 'عدد الفواتير' : 'عدد الحركات'}</small><b class="num">${rows.filter(r => r.kind === 'حركة').length}</b></div>${isC ? `<div class="kpi"><small>العمولة</small><b class="num">${fmt(total.commission)}</b></div>` : `<div class="kpi"><small>مشتريات نقدى</small><b class="num">${fmt(total.cash_purchases)}</b></div>`}<div class="kpi"><small>المسحوبات (شاملة التسويات)</small><b class="num">${fmt(total.credit)}</b></div><div class="kpi"><small>الدفعات (شاملة التسويات)</small><b class="num">${fmt(total.payments)}</b></div></div><div class="sp"></div>
+    const mvs = `<div class="mv"><div class="shero ${nr > 0 ? 'wa' : 'ok'}"><small>الصافي بعد خصم المرتجع</small><b class="${cls(nr)}">${fmt(nr)}</b></div><div class="s4"><div><small>المسحوبات</small><span>${fmt(total.credit)}</span></div><div><small>الدفعات</small><span>${fmt(total.payments)}</span></div><div><small>المرتجع</small><span>${fmt(total.ret)}</span></div><div><small>${isC ? 'العمولة' : 'مشتريات نقدى'}</small><span>${fmt(isC ? total.commission : total.cash_purchases)}</span></div></div>${isC ? `<div class="s4" style="margin-top:8px"><div><small>🚚 الشحن (ضمن المسحوبات)</small><span>${fmt(total.ship)}</span></div></div>` : ''}<div class="shd">الحركات <span class="mut">(${rows.length})</span></div>${rows.map(r => { const a = r.credit ? [r.kind === 'شحن' ? 'شحن' : 'مسحوب', r.credit, 'out'] : r.payments ? ['دفعة', r.payments, 'in'] : r.ret ? ['مرتجع', r.ret, 'in'] : ['', 0, '']; return `<div class="sm ${a[2]}"><div class="sm1"><span class="sd">${esc(r.date || '')}</span>${r.kind === 'حركة' ? (r.invoice_no ? `<span class="sk">فاتورة ${esc(r.invoice_no)}</span>` : '') : `<span class="tag ${kd[r.kind]}">${r.kind}</span>`}${r.term ? `<span class="mut">${esc(r.term)}</span>` : ''}<span class="sa ${a[2]}"><bdi dir="ltr">${a[2] === 'in' ? '−' : '+'}${fmt(a[1])}</bdi></span></div><div class="sm2"><span>${a[0]}${r.credit && r.payments ? ' · دفعة ' + fmt(r.payments) : ''}${r.pm ? ' · ' + esc(r.pm) : ''}${r.commission ? ' · عمولة ' + fmt(r.commission) : ''}</span><span>الرصيد <b class="${cls(r.run)}">${fmt(r.run)}</b></span></div>${r.note ? `<div class="sm3">${esc(r.note)}</div>` : ''}</div>`; }).join('') || '<div class="mut" style="padding:14px;text-align:center">لا يوجد بيانات</div>'}</div>`;
+    $('#stbox').innerHTML = mvs + `<div class="dt"><div class="grid g4"><div class="kpi"><small>${isC ? 'عدد الفواتير' : 'عدد الحركات'}</small><b class="num">${rows.filter(r => r.kind === 'حركة').length}</b></div>${isC ? `<div class="kpi"><small>العمولة</small><b class="num">${fmt(total.commission)}</b></div>` : `<div class="kpi"><small>مشتريات نقدى</small><b class="num">${fmt(total.cash_purchases)}</b></div>`}<div class="kpi"><small>المسحوبات (شاملة التسويات)</small><b class="num">${fmt(total.credit)}</b></div><div class="kpi"><small>الدفعات (شاملة التسويات)</small><b class="num">${fmt(total.payments)}</b></div>${isC ? `<div class="kpi" style="cursor:pointer" id="shipCard" title="اضغط لعرض الشحن فقط"><small>🚚 الشحن (ضمن المسحوبات)</small><b class="num">${fmt(total.ship)}</b></div>` : ''}</div><div class="sp"></div>
      <div class="grid g3"><div class="kpi ${net > 0 ? 'wa' : 'ok'}"><small>الصافى (المسحوبات − الدفعات)</small><b class="num ${cls(net)}">${fmt(net)}</b></div><div class="kpi"><small>المرتجع</small><b class="num">${fmt(total.ret)}</b></div><div class="kpi ${net - total.ret > 0 ? 'wa' : 'ok'}"><small>الصافي بعد خصم المرتجع</small><b class="num ${cls(net - total.ret)}">${fmt(net - total.ret)}</b></div></div><div class="sp"></div>
      <div class="tw"><table><thead><tr>${cols.map(c => `<th class="${c.t === 'm' ? 'n' : ''}">${c.l}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => cell(c, r)).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="mut" style="text-align:center;padding:20px">لا يوجد بيانات</td></tr>`}</tbody></table></div></div>`;
     gs.cur = { ent, rows, cols };
   };
-  $('#page').innerHTML = `<div class="card noprint"><div class="row"><div><label class="l">${isC ? 'اسم العميل' : 'اسم الناشر'}</label><input id="sn" list="sn_dl" value="${esc((list.find(x => x.id === gs.id) || {}).name || '')}" placeholder="اكتب أو اختر"><datalist id="sn_dl">${list.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist></div><div class="fit"><label class="l">الترم</label><select id="st">${['الكل', ...TERMS].map(t => `<option ${gs.term === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="fit"><button class="btn gh" id="scsv">⬇️ CSV</button> <button class="btn gh" id="sprint">🖨️ طباعة</button></div></div></div><div class="card"><h3 id="sth">${esc((list.find(x => x.id === gs.id) || {}).name || '')}</h3><div id="stbox"></div></div>`;
+  $('#page').innerHTML = `<div class="card noprint"><div class="row"><div><label class="l">${isC ? 'اسم العميل' : 'اسم الناشر'}</label><input id="sn" list="sn_dl" value="${esc((list.find(x => x.id === gs.id) || {}).name || '')}" placeholder="اكتب أو اختر"><datalist id="sn_dl">${list.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist></div><div class="fit"><label class="l">الترم</label><select id="st">${['الكل', ...TERMS].map(t => `<option ${gs.term === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="fit">${isC ? `<div class="fit"><label class="chk" style="display:flex;gap:6px;align-items:center;margin-bottom:9px"><input type="checkbox" id="sship" ${gs.ship !== false ? 'checked' : ''}> احتساب الشحن ضمن الرصيد</label></div><div class="fit"><button class="btn gh" id="sshipo">${gs.shipOnly ? '← كشف الحساب الكامل' : '🚚 شحن العميل فقط'}</button></div>` : ''}<div class="fit"><button class="btn gh" id="scsv">⬇️ CSV</button> <button class="btn gh" id="sprint">🖨️ طباعة</button></div></div></div><div class="card"><h3 id="sth">${esc((list.find(x => x.id === gs.id) || {}).name || '')}</h3><div id="stbox"></div></div>`;
   draw();
   $('#sn').onchange = e => { const m = list.find(x => norm(x.name) === norm(e.target.value)); gs.id = m ? m.id : null; $('#sth').textContent = m ? m.name : ''; draw(); };
   $('#st').onchange = e => { gs.term = e.target.value; draw(); };
-  $('#sprint').onclick = () => { const en = list.find(x => x.id === gs.id); if (!en) return toast('اختر ' + (isC ? 'العميل' : 'الناشر') + ' أولاً', 1); printDialog(stmtPrintCfg(isC, en), { term: gs.term === 'الكل' ? '' : gs.term }); };
-  $('#scsv').onclick = () => { if (!gs.cur) return; const { rows, cols } = gs.cur; dl('كشف_حساب.csv', toCsv(cols.map(c => c.l), rows.map(r => cols.map(c => r[c.k])))); };
+  const syncShip = () => { const b = $('#sshipo'); if (b) b.textContent = gs.shipOnly ? '← كشف الحساب الكامل' : '🚚 شحن العميل فقط'; const c = $('#sship'); if (c) c.disabled = !!gs.shipOnly; };
+  if (isC) { $('#sship').onchange = e => { gs.ship = e.target.checked; draw(); }; $('#sshipo').onclick = () => { gs.shipOnly = !gs.shipOnly; syncShip(); draw(); }; syncShip(); }
+  $('#stbox').addEventListener('click', e => { if (e.target.closest('#shipCard')) { gs.shipOnly = true; syncShip(); draw(); } });
+  $('#sprint').onclick = () => { const en = list.find(x => x.id === gs.id); if (!en) return toast('اختر ' + (isC ? 'العميل' : 'الناشر') + ' أولاً', 1); if (isC && gs.shipOnly) return printDialog(shipStmtCfg(en), { term: gs.term === 'الكل' ? '' : gs.term }); printDialog(stmtPrintCfg(isC, en, gs.ship !== false), { term: gs.term === 'الكل' ? '' : gs.term }); };
+  $('#scsv').onclick = () => { if (!gs.cur) return; const { rows, cols } = gs.cur; dl(gs.shipOnly ? 'كشف_شحن_العميل.csv' : 'كشف_حساب.csv', toCsv(cols.map(c => c.l), rows.map(r => cols.map(c => r[c.k])))); };
 }
 
 function miniModal(title, html, onSave) {
@@ -1466,7 +1492,7 @@ function pendActions(cur, reload) {
     }); });
 }
 async function pageTreasury() {
-  await load('sales', 'purchases', 'expenses', 'treasury_months', 'pending_items');
+  await load('shipping', 'sales', 'purchases', 'expenses', 'treasury_months', 'pending_items');
   const gs = gridState.tr = gridState.tr || {};
   const reload = async (...k) => { invalidate(...k); await load(...k); draw(); };
   async function addMonth() {
@@ -1685,7 +1711,7 @@ async function runImport(files) {
 /* ============================ تسويات الحساب (عمولة / إضافات بدون خزنة) ============================ */
 /* ============================ تحويلات الأموال بين النقدى / البنك / البريد ============================ */
 async function pageTransfers() {
-  await load('transfers', 'sales', 'purchases', 'expenses', 'app_settings');
+  await load('shipping', 'transfers', 'sales', 'purchases', 'expenses', 'app_settings');
   const gs = gridState.tr = gridState.tr || { q: '', from: '', to: '', pm: '' }, admin = isAdmin();
   const list = () => (S.data.transfers || []).filter(r => dOk(r.transfer_date, gs) && (!gs.pm || r.from_pm === gs.pm || r.to_pm === gs.pm) && (!gs.q || norm(r.note || '').includes(norm(gs.q)))).sort((a, b) => String(a.transfer_date).localeCompare(String(b.transfer_date)) || a.id - b.id);
   const sel = (id, v) => `<select id="${id}">${PMS.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
@@ -1711,6 +1737,44 @@ async function pageTransfers() {
       const { error } = await sb.from('transfers').insert(rec); if (error) throw error; invalidate('transfers'); await load('transfers'); toast('تم حفظ التحويل ✔'); pageTransfers();
     } catch (err) { toast(err.message, 1); } finally { btn.disabled = false; }
   };
+}
+
+/* ============================ شحن العملاء (يُسجَّل على حساب العميل ضمن المسحوبات — عمود الأجل في الخزنة) ============================ */
+async function pageShipping() {
+  await load('shipping', 'customers', 'sales', 'app_settings');
+  const gs = gridState.ship = gridState.ship || { q: '', from: '', to: '', term: '' }, admin = isAdmin();
+  const cust = S.data.customers, cn = id => (cust.find(x => x.id === id) || {}).name || '';
+  const list = () => (S.data.shipping || []).filter(r => dOk(r.ship_date, gs) && (!gs.term || r.term === gs.term) && (!gs.q || norm(cn(r.customer_id)).includes(norm(gs.q)) || norm(r.note || '').includes(norm(gs.q)))).sort((a, b) => String(b.ship_date).localeCompare(String(a.ship_date)) || b.id - a.id);
+  const trm = (id, v) => `<select id="${id}">${TERMS.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+  $('#page').innerHTML = `<div class="note">🚚 <b>شحن شغل للعميل</b> (غير بند «شحن» في المصروفات): يُضاف على حساب العميل ضمن <b>المسحوبات (آجل)</b>، ويظهر في الخزنة في <b>عمود الأجل</b> فقط (ينقص النقدى بقيمته). يظهر في <b>الأرصدة</b> وكشف الحساب، ولا يدخل في الحد الائتماني أو التنبيهات أو جداول السداد. الإجمالي = عدد الشوالات × سعر الشوال.</div>
+   ${admin ? `<div class="card"><h3>➕ شحن جديد</h3><div class="grid g4"><div><label class="l">التاريخ</label><input type="date" id="sh_d" value="${today()}"></div><div><label class="l">العميل *</label><input id="sh_c" list="sh_cl" placeholder="اكتب أو اختر"><datalist id="sh_cl">${cust.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist></div><div><label class="l">عدد الشوالات</label><input class="num" id="sh_b" inputmode="decimal" placeholder="0"></div><div><label class="l">سعر الشوال</label><input class="num money" id="sh_p" inputmode="decimal" placeholder="0"></div><div><label class="l">الإجمالي (تلقائي)</label><input class="num" id="sh_t" readonly value="0"></div><div><label class="l">الترم</label>${trm('sh_tm', gs.lastTerm || TERMS[0])}</div><div style="grid-column:span 2"><label class="l">ملاحظة</label><input id="sh_n" placeholder="اختياري"></div></div><div class="sp"></div><button class="btn" id="shAdd">💾 حفظ الشحن</button></div>` : ''}
+   <div class="card"><div class="row noprint"><div><label class="l">بحث (عميل / ملاحظة)</label><input id="shq" value="${esc(gs.q)}"></div><div class="fit"><label class="l">من تاريخ</label><input type="date" id="shfr" value="${esc(gs.from)}"></div><div class="fit"><label class="l">إلى تاريخ</label><input type="date" id="shto" value="${esc(gs.to)}"></div><div class="fit"><label class="l">الترم</label><select id="shtm"><option value="">الكل</option>${TERMS.map(x => `<option ${gs.term === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div><div class="fit"><button class="btn gh" id="shPrint">🖨️ طباعة</button></div></div><div class="sp"></div><div id="shbox"></div></div>`;
+  const draw = () => { const rows = list(), tb = sum(rows, r => r.bags), tt = sum(rows, r => r.total);
+    $('#shbox').innerHTML = `<div class="tw"><table><thead><tr><th>#</th><th>التاريخ</th><th>العميل</th><th class="n">عدد الشوالات</th><th class="n">سعر الشوال</th><th class="n">الإجمالي</th><th>الترم</th><th>ملاحظة</th><th class="noprint"></th></tr></thead><tbody>${rows.map((r, i) => `<tr><td class="mut num">${i + 1}</td><td class="num">${esc(r.ship_date)}</td><td><a href="#/stmt-c/${r.customer_id}">${esc(cn(r.customer_id))}</a></td><td class="n">${fmt(r.bags)}</td><td class="n">${fmt(r.bag_price)}</td><td class="n"><b>${fmt(r.total)}</b></td><td>${esc(r.term || '')}</td><td style="white-space:normal">${esc(r.note || '')}</td><td class="noprint">${admin ? `<button class="btn gh sm" data-she="${r.id}">✏️</button> <button class="btn gh sm" data-shd="${r.id}">🗑️</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="9" class="mut" style="text-align:center;padding:20px">لا يوجد شحن</td></tr>'}</tbody>${rows.length ? `<tfoot><tr><td colspan="3">الإجمالي (${rows.length})</td><td class="n">${fmt(tb)}</td><td></td><td class="n">${fmt(tt)}</td><td colspan="3"></td></tr></tfoot>` : ''}</table></div>`;
+    $$('[data-shd]', $('#shbox')).forEach(b => b.onclick = async () => { if (!await confirmModal('حذف عملية الشحن هذه؟')) return; const { error } = await sb.from('shipping').delete().eq('id', +b.dataset.shd); if (error) return toast(error.message, 1); invalidate('shipping'); await load('shipping'); pageShipping(); });
+    $$('[data-she]', $('#shbox')).forEach(b => b.onclick = () => { const r = S.data.shipping.find(x => x.id === +b.dataset.she); const m = document.createElement('div'); m.className = 'modal'; m.style.zIndex = 300;
+      m.innerHTML = `<div class="m" style="max-width:480px"><h3 style="margin-top:0">✏️ تعديل شحن</h3><div class="grid g2"><div><label class="l">التاريخ</label><input type="date" id="se_d" value="${esc(r.ship_date)}"></div><div><label class="l">العميل</label><input id="se_c" list="se_cl" value="${esc(cn(r.customer_id))}"><datalist id="se_cl">${cust.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist></div><div><label class="l">عدد الشوالات</label><input class="num" id="se_b" inputmode="decimal" value="${r.bags}"></div><div><label class="l">سعر الشوال</label><input class="num money" id="se_p" inputmode="decimal" value="${r.bag_price}"></div><div><label class="l">الإجمالي</label><input class="num" id="se_t" readonly value="${r.total}"></div><div><label class="l">الترم</label>${trm('se_tm', r.term)}</div></div><div class="sp"></div><label class="l">ملاحظة</label><input id="se_n" value="${esc(r.note || '')}"><div class="row" style="margin-top:12px"><div class="fit"><button class="btn" id="se_s">💾 حفظ</button></div><div class="fit"><button class="btn gh" id="se_x">إلغاء</button></div></div></div>`;
+      document.body.appendChild(m); const rt = () => { $('#se_t', m).value = r2(num($('#se_b', m).value) * num($('#se_p', m).value)); }; $('#se_b', m).oninput = $('#se_p', m).oninput = rt;
+      $('#se_x', m).onclick = () => m.remove();
+      $('#se_s', m).onclick = async () => { const c = cust.find(x => norm(x.name) === norm($('#se_c', m).value)); const bags = num($('#se_b', m).value), pr = num($('#se_p', m).value), d = $('#se_d', m).value;
+        if (!c) return toast('اختر عميلاً من القائمة', 1); if (!d || !(bags > 0) || !(pr > 0)) return toast('اكتب التاريخ وعدد الشوالات وسعر الشوال', 1);
+        const rec = { ship_date: d, customer_id: c.id, bags, bag_price: pr, total: r2(bags * pr), term: $('#se_tm', m).value, note: $('#se_n', m).value.trim(), period: d.slice(0, 7) };
+        const { error } = await sb.from('shipping').update(rec).eq('id', r.id); if (error) return toast(error.message, 1); m.remove(); invalidate('shipping'); await load('shipping'); toast('تم الحفظ ✔'); pageShipping(); }; });
+  };
+  draw();
+  const bind = (id, k) => { const x = $('#' + id); x.oninput = x.onchange = () => { gs[k] = x.value; draw(); }; }; bind('shq', 'q'); bind('shfr', 'from'); bind('shto', 'to'); bind('shtm', 'term');
+  $('#shPrint').onclick = () => printDialog(shipAllCfg(), { from: gs.from, to: gs.to, term: gs.term, ref: gs.q });
+  if (admin) {
+    const rt = () => { $('#sh_t').value = r2(num($('#sh_b').value) * num($('#sh_p').value)); }; $('#sh_b').oninput = $('#sh_p').oninput = rt;
+    $('#shAdd').onclick = async () => {
+      const btn = $('#shAdd'); btn.disabled = true;
+      try { const c = cust.find(x => norm(x.name) === norm($('#sh_c').value)), bags = num($('#sh_b').value), pr = num($('#sh_p').value), d = $('#sh_d').value;
+        if (!d) throw new Error('التاريخ مطلوب'); if (!c) throw new Error('اختر عميلاً من القائمة'); if (!(bags > 0)) throw new Error('أدخل عدد الشوالات'); if (!(pr > 0)) throw new Error('أدخل سعر الشوال');
+        const rec = { ship_date: d, customer_id: c.id, bags, bag_price: pr, total: r2(bags * pr), term: $('#sh_tm').value, note: $('#sh_n').value.trim(), period: d.slice(0, 7) };
+        const { error } = await sb.from('shipping').insert(rec); if (error) throw error; gs.lastTerm = rec.term; invalidate('shipping'); await load('shipping'); toast('تم حفظ الشحن ✔ — ' + fmt(rec.total)); pageShipping();
+      } catch (err) { toast(err.message, 1); } finally { btn.disabled = false; }
+    };
+  }
 }
 
 async function pageAdjustments() {
@@ -1907,6 +1971,7 @@ const ROUTES = [
   ['bal-p', '🏢', 'أرصدة الناشرين', 'admin', () => pageBalances('p')],
   ['installments', '📆', 'جداول السداد', 'admin', (id) => pageInstallments(id)],
   ['pub-schedule', '🗓️', 'جدول دفعات الناشرين', 'admin', (id) => pagePubSchedule(id)],
+  ['shipping', '🚚', 'شحن العملاء', 'admin', () => pageShipping()],
   ['transfers', '🔁', 'تحويلات الأموال', 'admin', () => pageTransfers()],
   ['adjustments', '➕', 'تسويات الحساب (بدون خزنة)', 'admin', () => pageAdjustments()],
   ['stmt-c', '📄', 'كشف حساب عميل', 'admin', (id) => pageStatement('c', id)],
@@ -1962,14 +2027,14 @@ function makeLocalClient(roleKey) {
   const KEY = 'bk_demo_db_v2', uid = 'demo-' + roleKey; let mem = null;
   const PEOPLE = [{ id: 'demo-admin', email: 'admin@demo', full_name: 'المدير (تجريبي)', role: 'admin', active: true, created_at: '2026-01-01' }, { id: 'demo-staff', email: 'staff@demo', full_name: 'موظف (تجريبي)', role: 'staff', active: true, created_at: '2026-01-02' }, { id: 'demo-viewer', email: 'viewer@demo', full_name: 'قراءة فقط (تجريبي)', role: 'viewer', active: true, created_at: '2026-01-03' }];
   const months = () => Array.from({ length: 12 }, (_, i) => ({ month: new Date(Date.UTC(2026, 6 + i, 1)).toISOString().slice(0, 7), opening_override: null, cash_box: 0, drawer: 0, post: 0, bank: 0 }));
-  const fresh = () => ({ customers: [], publishers: [], sales: [], purchases: [], expenses: [], customer_returns: [], publisher_returns: [], pending_items: [], adjustments: [], pub_schedule: [], transfers: [], push_subscriptions: [], audit_log: [], treasury_months: months(), profiles: PEOPLE.map(x => ({ ...x })),
+  const fresh = () => ({ customers: [], publishers: [], sales: [], purchases: [], expenses: [], customer_returns: [], publisher_returns: [], pending_items: [], adjustments: [], pub_schedule: [], transfers: [], shipping: [], push_subscriptions: [], audit_log: [], treasury_months: months(), profiles: PEOPLE.map(x => ({ ...x })),
     app_settings: [{ key: 'current_term', value: 'الاول' }, { key: 'credit_alert_ratio', value: '0.9' }, { key: 'credit_alert_basis', value: 'payments' }] });
   const db = () => { if (mem) return mem; try { const x = localStorage.getItem(KEY); if (x) mem = JSON.parse(x); } catch (e) {} mem = mem || fresh(); PEOPLE.forEach(p => { if (!mem.profiles.some(x => x.id === p.id)) mem.profiles.push({ ...p }); }); return mem; };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} };
-  const TX = ['sales', 'purchases', 'expenses', 'customer_returns', 'publisher_returns', 'adjustments'];
+  const TX = ['sales', 'purchases', 'expenses', 'customer_returns', 'publisher_returns', 'adjustments', 'shipping'];
   const pkOf = t => t === 'treasury_months' ? 'month' : t === 'app_settings' ? 'key' : 'id';
   const clone = x => JSON.parse(JSON.stringify(x));
-  const used = (t, id) => t === 'customers' ? (db().sales.some(r => r.customer_id === id) || db().customer_returns.some(r => r.customer_id === id) || (db().adjustments || []).some(r => r.customer_id === id)) : t === 'publishers' ? (db().purchases.some(r => r.publisher_id === id) || db().publisher_returns.some(r => r.publisher_id === id) || (db().adjustments || []).some(r => r.publisher_id === id)) : false;
+  const used = (t, id) => t === 'customers' ? (db().sales.some(r => r.customer_id === id) || db().customer_returns.some(r => r.customer_id === id) || (db().shipping || []).some(r => r.customer_id === id) || (db().adjustments || []).some(r => r.customer_id === id)) : t === 'publishers' ? (db().purchases.some(r => r.publisher_id === id) || db().publisher_returns.some(r => r.publisher_id === id) || (db().adjustments || []).some(r => r.publisher_id === id)) : false;
   function audit(t, a, row) { if (t === 'audit_log') return; const L = db().audit_log; L.push({ id: (L.length ? L[L.length - 1].id : 0) + 1, at: new Date().toISOString(), table_name: t, action: a, row_id: String(row.id || row.month || row.key || '') }); if (L.length > 500) L.shift(); }
   function qb(table) {
     const q = { op: 'select', f: [], ord: null, rng: null, lim: null, one: false, payload: null };
@@ -2003,6 +2068,7 @@ function makeLocalClient(roleKey) {
           if (table === 'sales' && !p.period) p.period = String(p.sale_date).slice(0, 7);
           if (table === 'purchases' && !p.period) p.period = String(p.purchase_date).slice(0, 7);
           if (table === 'expenses' && !p.period) p.period = String(p.expense_date).slice(0, 7);
+          if (table === 'shipping') { p.period = String(p.ship_date).slice(0, 7); p.total = r2(num(p.bags) * num(p.bag_price)); }
           if (table === 'customers') { p.show_in_balances = p.show_in_balances !== false; p.credit_limit = p.credit_limit == null ? null : p.credit_limit; p.type = p.type || 'اجل'; }
           if (table === 'publishers') p.show_in_balances = p.show_in_balances !== false;
           if (table === 'treasury_months') ['cash_box', 'drawer', 'post', 'bank'].forEach(k => { if (p[k] == null) p[k] = 0; });
@@ -2033,6 +2099,7 @@ function makeLocalClient(roleKey) {
       add('sales', [sale(1, 1, 30000, 1500, 0, '03'), sale(2, 2, 12000, 600, 5000, '04'), sale(3, 3, 45000, 2250, 20000, '05'), sale(4, 4, 1800, 0, 0, '05'), sale(5, 1, 0, 0, 20000, '12'), sale(6, 2, 9000, 450, 0, '15'), sale(7, 3, 22000, 1100, 0, '20')]);
       add('purchases', [[1, 0, 40000, 0, '02'], [2, 0, 25000, 10000, '06'], [3, 3000, 0, 0, '09'], [1, 0, 0, 15000, '18']].map(([p, cash, cr, pay, d]) => ({ publisher_id: p, cash_purchases: cash, credit_purchases: cr, payments: pay, purchase_date: '2026-10-' + d, term: 'الاول', period: '2026-10', source: 'demo' })));
       add('expenses', [['شحن', 350, 'شحن طلبية', '03'], ['نقل', 200, 'نقل بضاعة', '05'], ['اكرامية', 50, 'اكرامية عمال', '08'], ['مرتبات', 4000, 'مرتب موظف', '25']].map(([category, amount, description, d]) => ({ category, amount, description, expense_date: '2026-10-' + d, period: '2026-10' })));
+      add('shipping', [[1, '08', 20, 25, 'طلبية أكتوبر'], [2, '14', 10, 30, ''], [1, '22', 15, 25, 'شحن إضافي']].map(([c, d, b, pr, note]) => ({ customer_id: c, ship_date: '2026-10-' + d, bags: b, bag_price: pr, total: b * pr, note, term: 'الاول', period: '2026-10' })));
       add('customer_returns', [{ customer_id: 1, term: 'الاول', amount: 1200, return_date: '2026-10-10', note: 'مرتجع تجريبي' }]);
       add('publisher_returns', [{ publisher_id: 1, term: 'الاول', amount: 800, return_date: '2026-10-11', note: 'مرتجع تجريبي' }]);
       { const t0 = today(), ad = n => { const d = new Date(t0 + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
