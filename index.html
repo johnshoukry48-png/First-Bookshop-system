@@ -406,16 +406,16 @@ function customerBalances(term, showHidden, rg, withShip) {
   const rows = [];
   S.data.customers.forEach(c => {
     if (!showHidden && !c.show_in_balances) return;
-    const a = agg.get(c.id), rr = ret.get(c.id) || { t1: 0, t2: 0, all: 0 }, ad = adj.get(c.id) || { d: 0, p: 0 };
+    const a = agg.get(c.id), rr = ret.get(c.id) || { t1: 0, t2: 0, all: 0 }, ad = adj.get(c.id) || { d: 0, p: 0 }; const rv = c.deduct_returns === false ? { t1: 0, t2: 0, all: 0 } : rr;
     const sv = withShip ? (shm.get(c.id) || 0) : 0;
     if (!a && !rr.t1 && !rr.t2 && !ad.d && !ad.p && !sv) return;
     const w0 = (a ? a.w : 0) + ad.d, p = (a ? a.p : 0) + ad.p, com = a ? a.c : 0, net0 = w0 - p, w = w0 + sv, net = w - p;   // الشحن يدخل الأرصدة فقط (withShip) ولا يدخل الحد الائتماني/التنبيهات/الأقساط
     const lim = c.credit_limit == null ? null : num(c.credit_limit);
     const test = basis === 'balance' ? net0 : p;
-    rows.push({ id: c.id, name: c.name, type: c.type, w, ship: sv, p, adj: ad.d - ad.p, net, com, ret: rr.all, netR: net - rr.all, pct: w ? p / w : null, limit: lim,
+    rows.push({ id: c.id, name: c.name, type: c.type, w, ship: sv, p, adj: ad.d - ad.p, net, com, ret: rr.all, netR: net - rv.all, pct: w ? p / w : null, limit: lim,
       alert: lim != null && test >= lim * ratio ? 'اقترب من التجاوز' : '',
-      r1: rr.t1, net1: net - rr.t1, rr1: w ? rr.t1 / w : null,
-      r2: rr.t2, net2: net - rr.t2, pct2: (w - rr.t2) ? p / (w - rr.t2) : null, hidden: !c.show_in_balances });
+      r1: rr.t1, net1: net - rv.t1, rr1: w ? rv.t1 / w : null,
+      r2: rr.t2, net2: net - rv.t2, pct2: (w - rv.t2) ? p / (w - rv.t2) : null, hidden: !c.show_in_balances });
   });
   rows.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
   const t = rows.reduce((o, r) => { [...BKEYS, 'com', 'ship'].forEach(k => o[k] += r[k]); return o; }, { ship: 0, w: 0, p: 0, adj: 0, net: 0, com: 0, ret: 0, netR: 0, r1: 0, net1: 0, r2: 0, net2: 0 });
@@ -430,10 +430,10 @@ function publisherBalances(term, showHidden, rg) {
   const rows = [];
   S.data.publishers.forEach(c => {
     if (!showHidden && !c.show_in_balances) return;
-    const a = agg.get(c.id), rr = ret.get(c.id) || { t1: 0, t2: 0, all: 0 }, ad = adj.get(c.id) || { d: 0, p: 0 };
+    const a = agg.get(c.id), rr = ret.get(c.id) || { t1: 0, t2: 0, all: 0 }, ad = adj.get(c.id) || { d: 0, p: 0 }; const rv = c.deduct_returns === false ? { t1: 0, t2: 0, all: 0 } : rr;
     if (!a && !rr.t1 && !rr.t2 && !ad.d && !ad.p) return;
     const w = (a ? a.w : 0) + ad.d, p = (a ? a.p : 0) + ad.p, net = w - p;
-    rows.push({ id: c.id, name: c.name, w, p, adj: ad.d - ad.p, net, ret: rr.all, netR: net - rr.all, pct: w ? p / w : null, r1: rr.t1, net1: net - rr.t1, pct1: (w - rr.t1) ? p / (w - rr.t1) : null, r2: rr.t2, net2: net - rr.t2, pct2: (w - rr.t2) ? p / (w - rr.t2) : null, hidden: !c.show_in_balances });
+    rows.push({ id: c.id, name: c.name, w, p, adj: ad.d - ad.p, net, ret: rr.all, netR: net - rv.all, pct: w ? p / w : null, r1: rr.t1, net1: net - rv.t1, pct1: (w - rv.t1) ? p / (w - rv.t1) : null, r2: rr.t2, net2: net - rv.t2, pct2: (w - rv.t2) ? p / (w - rv.t2) : null, hidden: !c.show_in_balances });
   });
   rows.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
   const t = rows.reduce((o, r) => { BKEYS.forEach(k => o[k] += r[k]); return o; }, { w: 0, p: 0, adj: 0, net: 0, ret: 0, netR: 0, r1: 0, net1: 0, r2: 0, net2: 0 });
@@ -522,12 +522,12 @@ document.addEventListener('change', e => { const t = e.target; if (t && t.id && 
   if (!t || !t.id || !t.id.startsWith('nf_') || !S.stkEnt) return; const k = t.id.slice(3), key = `bk_stk_${S.stkEnt}_${k}`;
   if (t.tagName === 'SELECT') lsSet(key, t.value); else if (t.type === 'date') stkMem[key] = t.value; });
 function salesForm(row, idp) {
-  const st = settings(), id = k => `${idp}_${k}`, v = Object.assign({}, row || {}), sk = idp === 'nf' && !row;
+  const st = settings(), id = k => `${idp}_${k}`, v = Object.assign({}, row || {}), sk = idp === 'nf' && !row, rcRow = !!row && row.rc_gross != null;
   if (sk) { v.inv_type = stkGet('sales', 'inv_type', v.inv_type); v.pay_method = stkGet('sales', 'pay_method', v.pay_method); v.term = stkGet('sales', 'term', v.term); v.sale_date = stkGet('sales', 'sale_date', v.sale_date); }
   return `<div><label class="l" for="${id('invoice_no')}">رقم الفاتورة (تلقائي)</label><input id="${id('invoice_no')}" class="num" value="${esc(row ? row.invoice_no : (S.nextInvNo || ''))}"></div>
    <div><label class="l" for="${id('customer_id')}">اسم العميل</label><input id="${id('customer_id')}" list="${idp}_dl" data-ref="customers" autocomplete="off" value="${esc(row ? refName('sales', row) : '')}" placeholder="اكتب أو اختر — الجديد يُضاف تلقائياً"><datalist id="${idp}_dl">${S.data.customers.map(x => `<option value="${esc(x.name)}">`).join('')}</datalist></div>
    <div><label class="l" for="${id('inv_type')}">نوع الفاتورة</label><select id="${id('inv_type')}"><option ${(v.inv_type || 'اجل') === 'اجل' ? 'selected' : ''}>اجل</option><option ${v.inv_type === 'نقدى' ? 'selected' : ''}>نقدى</option></select></div>
-   <div><label class="l" for="${id('invoice_value')}">قيمة الفاتورة</label><input id="${id('invoice_value')}" class="num money" inputmode="decimal" value="${mv(row ? r2(num(v.invoice_value) + num(v.ret_used)) : v.invoice_value)}" placeholder="0"></div>
+   <div><label class="l" for="${id('invoice_value')}">قيمة الفاتورة</label><input id="${id('invoice_value')}" class="num money" inputmode="decimal" value="${mv(row && !rcRow ? r2(num(v.invoice_value) + num(v.ret_used)) : v.invoice_value)}" placeholder="0"></div>
    <div><label class="l" for="${id('commission')}">العمولة</label><input id="${id('commission')}" class="num money" inputmode="decimal" value="${mv(v.commission)}" placeholder="0"></div>
    <div><label class="l" for="${id('credit')}">الاجل</label><input id="${id('credit')}" class="num money" inputmode="decimal" value="${mv(v.credit)}" placeholder="0"></div>
    <div><label class="l" for="${id('ret_used')}">خصم من رصيد المرتجع</label><input id="${id('ret_used')}" class="num money" inputmode="decimal" value="${mv(v.ret_used)}" placeholder="0"><div class="mut" style="font-size:12px;margin-top:3px">المتاح: <b class="num" id="${id('retav')}">—</b> <a href="#" id="${id('retmax')}" style="margin-inline-start:8px;display:inline-block;background:#2563eb;color:#fff;padding:2px 10px;border-radius:999px;font-weight:700;text-decoration:none">خصم الحد الأقصى</a></div></div>
@@ -537,20 +537,34 @@ function salesForm(row, idp) {
    <div><label class="l" for="${id('pay_method')}">طريقة الدفع</label>${pmSel(id('pay_method'), v.pay_method, true)}</div>
    <div id="${id('pendw')}" style="display:none"><label class="chk2"><input type="checkbox" id="${id('pending')}" ${v.is_pending ? 'checked' : ''}> معلقة (نقدى لم يُسدد بعد)</label></div>
    <div style="grid-column:1/-1"><label class="l" for="${id('note')}">ملاحظات</label><input id="${id('note')}" value="${esc(v.note || '')}" placeholder="اختياري — مثال: فاتورة بقيمة 0 / خصم مرتجع"></div>
+   <details id="${id('rc')}" style="grid-column:1/-1;border:1px dashed var(--ac);border-radius:12px;padding:8px 12px" ${rcRow ? 'open' : ''}><summary style="cursor:pointer;font-weight:700;color:var(--ac)">🧮 حساب الفاتورة بخصم مرتجع (اختياري — افتحها لحساب القيمة المسجلة تلقائياً)</summary>
+    <div class="grid g4" style="margin-top:10px"><div><label class="l" for="${id('rc_g')}">قيمة الفاتورة (قبل أى خصم)</label><input id="${id('rc_g')}" class="num money" inputmode="decimal" value="${mv(rcRow ? row.rc_gross : '')}" placeholder="0"></div><div><label class="l" for="${id('rc_c')}">العمولة</label><input id="${id('rc_c')}" class="num money" inputmode="decimal" value="${mv(rcRow ? row.rc_comm : '')}" placeholder="0"></div><div><label class="l" for="${id('rc_d')}">رصيد المرتجع المستخدم</label><input id="${id('rc_d')}" class="num money" inputmode="decimal" value="${mv(rcRow ? row.ret_used : '')}" placeholder="0"><div class="mut" style="font-size:12px;margin-top:3px">المتاح: <b class="num" id="${id('rc_av')}">—</b> <a href="#" id="${id('rc_max')}" style="color:var(--ac)">الحد الأقصى</a></div></div><div><label class="l">الصافى</label><div class="due num" id="${id('rc_n')}">0.00</div></div></div>
+    <div class="mut" style="font-size:13px;margin-top:8px;line-height:1.9" id="${id('rc_o')}"></div><div class="mut" style="font-size:12px">الصافى = القيمة − المرتجع − العمولة · نسبة العمولة = العمولة ÷ القيمة · القيمة المسجلة = الصافى ÷ (1 − النسبة) · العمولة المسجلة = القيمة المسجلة × النسبة. خصم المرتجع لا يدخل الخزنة ولا يُعتبر دفعة.</div></details>
    <div><label class="l" for="${id('sale_date')}">التاريخ</label><input id="${id('sale_date')}" type="date" value="${esc(v.sale_date || today())}"></div>
    <div><label class="l" for="${id('term')}">الترم</label><select id="${id('term')}">${TERMS.map(x => `<option ${((v.term || st.current_term || 'الاول') === x) ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`;
 }
 /** حساب الفاتورة: gross = قيمة الفاتورة المكتوبة، D = المخصوم من المرتجع، الصافي rem = gross − العمولة − D (الخصم حده الأقصى gross − العمولة)؛ rem=0 ⇒ القيمة والعمولة والأجل 0، وإلا القيمة = gross − D والعمولة كاملة والأجل = rem */
 function salesCalc(gross, ded, comm) { const rem = Math.max(0, r2(gross - comm - ded)); if (rem <= 0) return { net: 0, c: 0, credit: 0, rem: 0 }; return { net: r2(gross - ded), c: r2(comm), credit: rem, rem }; }
+/** حساب الفاتورة بخصم مرتجع: الصافى = القيمة − المرتجع − العمولة؛ القيمة المسجلة = الصافى ÷ (1 − نسبة العمولة)؛ العمولة المسجلة = القيمة المسجلة × النسبة؛ مغطاة بالكامل ⇒ صفر */
+function rcCalc(G, Cm, D) { G = r2(G); Cm = r2(Cm); D = r2(D); const raw = r2(G - D - Cm), used = Math.max(0, Math.min(D, r2(G - Cm)));
+  if (!(G > 0) || raw <= 0) return { net: 0, val: 0, c: 0, rate: G > 0 ? Cm / G : 0, used, raw, zero: G > 0 };
+  const rate = Cm / G, val = r2(raw / (1 - rate)); return { net: raw, val, c: r2(val * rate), rate, used: D, raw, zero: false }; }
 function wireSales(idp, row) {
   const g = k => $('#' + idp + '_' + k); if (!g('inv_type')) return;
   let manual = !!row && (row.inv_type || 'اجل') !== 'نقدى' && Math.abs(num(row.credit) - (num(row.invoice_value) - num(row.commission))) > .005, typeTouched = !!row;
   const custId = () => { const cu = S.data.customers.find(x => norm(x.name) === norm(g('customer_id').value)); return cu ? cu.id : null; };
   const avail = () => { const id = custId(); return id ? retAvail(id, row && row.id) : 0; };
+  let rcK = { net: 0, val: 0, c: 0, used: 0 };
+  const rcEl = g('rc'), lockF = on => ['invoice_value', 'commission', 'ret_used'].forEach(k => { g(k).readOnly = on; }), rcRun = () => {
+    const G = num(g('rc_g').value), Cm = num(g('rc_c').value), D = num(g('rc_d').value); rcK = rcCalc(G, Cm, D); const av = avail(); g('rc_av').textContent = custId() ? fmt(av) : '—'; g('rc_n').textContent = fmt(rcK.net);
+    g('rc_o').innerHTML = G > 0 ? (rcK.zero ? `الفاتورة مغطاة بالكامل بالمرتجع ⇒ تُسجَّل صفر في كل الخانات (المخصوم فعلياً من المرتجع: <b class="num">${fmt(rcK.used)}</b>)` : `نسبة العمولة: <b class="num">${(rcK.rate * 100).toFixed(2)}%</b> · القيمة المسجلة: <b class="num">${fmt(rcK.val)}</b> · العمولة المسجلة: <b class="num">${fmt(rcK.c)}</b> · الصافى: <b class="num">${fmt(rcK.net)}</b>`) : '';
+    if (rcEl.open) { g('invoice_value').value = G > 0 ? mv(rcK.val) || '0' : ''; g('commission').value = rcK.c ? mv(rcK.c) : ''; g('ret_used').value = rcK.used ? mv(rcK.used) : ''; manual = false; upd(); } };
+  const rcToggle = () => { if (rcEl.open) { if (!num(g('rc_g').value)) g('rc_g').value = g('invoice_value').value; if (!num(g('rc_c').value)) g('rc_c').value = g('commission').value; if (!num(g('rc_d').value)) g('rc_d').value = g('ret_used').value; lockF(true); rcRun(); }
+    else { lockF(false); const G = g('rc_g').value; if (G) { g('invoice_value').value = G; g('commission').value = g('rc_c').value; } g('ret_used').value = ''; manual = false; upd(); } };
   const upd = () => {
     const cash = g('inv_type').value === 'نقدى', V = num(g('invoice_value').value), D = num(g('ret_used').value), C = num(g('commission').value), p = num(g('payments').value), cr = g('credit');
     const av = avail(); g('retav').textContent = custId() ? fmt(av) : '—';
-    const k = salesCalc(V, D, C); g('net').textContent = fmt(k.rem);
+    const rcEl = g('rc'), rcOpen = rcEl && rcEl.open; let k = salesCalc(V, D, C); if (rcOpen) { k = { rem: rcK.net, credit: rcK.net, net: rcK.val, c: rcK.c }; } g('net').textContent = fmt(k.rem);
     if (cash) { cr.value = '0'; cr.readOnly = true; } else { cr.readOnly = false; if (!manual || (k.rem <= 0 && (V > 0 || D > 0))) { cr.value = k.credit ? mv(k.credit) : ''; if (k.rem <= 0 && (V > 0 || D > 0)) manual = false; } }
     g('duel').textContent = cash ? 'المستحق للدفع' : 'الأجل المستحق'; g('due').textContent = fmt(cash ? k.rem : num(cr.value));
     const showP = cash && k.rem > 0; g('pendw').style.display = showP ? '' : 'none'; if (!showP) g('pending').checked = false;
@@ -563,7 +577,10 @@ function wireSales(idp, row) {
   g('inv_type').addEventListener('change', () => { typeTouched = true; manual = false; upd(); });
   g('pending').addEventListener('change', upd);
   g('customer_id').addEventListener('input', () => { upd(); if (typeTouched) return; const cu = S.data.customers.find(x => norm(x.name) === norm(g('customer_id').value)); if (cu) { g('inv_type').value = cu.type === 'نقدى' ? 'نقدى' : 'اجل'; manual = false; upd(); } });
-  upd();
+  ['rc_g', 'rc_c', 'rc_d'].forEach(k => g(k).addEventListener('input', rcRun)); g('customer_id').addEventListener('input', rcRun);
+  g('rc_max').addEventListener('click', e => { e.preventDefault(); g('rc_d').value = mv(Math.max(0, Math.min(avail(), r2(num(g('rc_g').value) - num(g('rc_c').value))))); rcRun(); });
+  rcEl.addEventListener('toggle', rcToggle);
+  upd(); if (rcEl.open) { lockF(true); rcRun(); } else rcRun();
 }
 function wirePurch(idp) {
   const g = k => $('#' + idp + '_' + k); if (!g('cash_purchases')) return;
@@ -573,7 +590,19 @@ function wirePurch(idp) {
 function wireForm(ent, idp, row) { if (ent === 'sales') wireSales(idp, row); else if (ent === 'purchases') wirePurch(idp); }
 async function readSales(idp, row) {
   const g = k => $('#' + idp + '_' + k), cash = g('inv_type').value === 'نقدى';
-  const cid = await resolveRef('sales', g('customer_id').value), V = r2(num(g('invoice_value').value)), D = r2(num(g('ret_used').value)), k = salesCalc(V, D, r2(num(g('commission').value)));
+  const cid = await resolveRef('sales', g('customer_id').value), rcOn = g('rc') && g('rc').open;
+  if (rcOn) {
+    const G = r2(num(g('rc_g').value)), Cm = r2(num(g('rc_c').value)), D0 = r2(num(g('rc_d').value)), rk = rcCalc(G, Cm, D0);
+    if (!(G > 0)) throw new Error('اكتب قيمة الفاتورة في نافذة الحساب'); if (D0 < 0 || Cm < 0) throw new Error('قيم غير صحيحة'); if (Cm > G) throw new Error('العمولة أكبر من قيمة الفاتورة');
+    if (rk.used > 0) { const av = retAvail(cid, row && row.id); if (rk.used > av + .005) throw new Error(`رصيد المرتجع المتاح للعميل ${fmt(av)} فقط — لا يمكن خصم ${fmt(rk.used)}`); }
+    const rec = { invoice_no: g('invoice_no').value.trim(), customer_id: cid, inv_type: g('inv_type').value, invoice_value: rk.val, ret_used: rk.used, commission: rk.c, rc_gross: G, rc_comm: Cm, payments: r2(num(g('payments').value)), note: g('note').value.trim(), sale_date: g('sale_date').value, term: g('term').value };
+    rec.is_pending = cash && rk.net > 0 && g('pending').checked; rec.credit = cash ? 0 : (rk.net > 0 ? r2(num(g('credit').value)) : 0);
+    if (!rec.sale_date) throw new Error('التاريخ مطلوب');
+    rec.pay_method = (rec.payments > 0 || (cash && rk.net > 0 && !rec.is_pending)) ? (g('pay_method').value || 'نقدى') : '';
+    if (!rk.val && !rec.credit && !rec.invoice_no) rec.invoice_no = rec.sale_date;
+    return rec;
+  }
+  const V = r2(num(g('invoice_value').value)), D = r2(num(g('ret_used').value)), k = salesCalc(V, D, r2(num(g('commission').value)));
   if (D < 0) throw new Error('المخصوم من المرتجع لا يمكن أن يكون سالباً');
   { const mx = Math.max(0, r2(V - r2(num(g('commission').value)))); if (D > mx + .005) throw new Error(`أقصى خصم من المرتجع لهذه الفاتورة ${fmt(mx)} (قيمة الفاتورة − العمولة)`); }
   if (D > 0) { const av = retAvail(cid, row && row.id); if (D > av + .005) throw new Error(`رصيد المرتجع المتاح للعميل ${fmt(av)} فقط — لا يمكن خصم ${fmt(D)}`); }
@@ -585,6 +614,7 @@ async function readSales(idp, row) {
   const needM = rec.payments > 0 || (cash && k.rem > 0 && !rec.is_pending);
   rec.pay_method = needM ? (g('pay_method').value || 'نقدى') : '';
   if (!k.net && !rec.credit && !rec.invoice_no) rec.invoice_no = rec.sale_date;
+  if (row && row.rc_gross != null) { rec.rc_gross = null; rec.rc_comm = null; }
   return rec;
 }
 async function createPending(sale) {
@@ -689,7 +719,7 @@ async function pageGrid(ent) {
       const rec = await readForm(ent, 'nf'); const { data, error } = await sb.from(e.table).insert(rec).select().single(); if (error) throw error; saved = true;
       if (ent === 'sales' && data.is_pending) await createPending(data);
       if (S.data[ent]) S.data[ent].push(data); else await load(ent); toast('تم الحفظ ✔'); await load('customers', 'publishers');
-      ['invoice_no', 'invoice_value', 'commission', 'credit', 'ret_used', 'payments', 'cash_purchases', 'credit_purchases', 'amount', 'description', 'note'].forEach(k => { const x = $('#nf_' + k); if (x) x.value = ''; });
+      ['invoice_no', 'invoice_value', 'commission', 'credit', 'ret_used', 'payments', 'cash_purchases', 'credit_purchases', 'amount', 'description', 'note', 'rc_g', 'rc_c', 'rc_d'].forEach(k => { const x = $('#nf_' + k); if (x) x.value = ''; }); if ($('#nf_rc')) $('#nf_rc').open = false;
       const rf = $('#nf_' + (e.refKey || '')); if (rf) { rf.value = ''; rf.focus(); const h = rf.parentElement.querySelector('.newh'); if (h) h.textContent = ''; }
       if (ent === 'sales') { S.nextInvNo = await nextInv(); $('#nf_invoice_no').value = S.nextInvNo; $('#nf_invoice_value').dispatchEvent(new Event('input')); }
       draw(); const tw = $('#gridbox .tw'); if (tw) tw.scrollTop = tw.scrollHeight;
@@ -862,8 +892,8 @@ function stmtRows(isC, ent, o) {
       .forEach(r => rows.push({ kind: 'تسوية', k: 2, id: r.id, invoice_no: '', commission: 0, cash_purchases: 0, credit: r.direction === 'drawn' ? num(r.amount) : 0, payments: r.direction === 'paid' ? num(r.amount) : 0, ret: 0, pm: '', date: r.adj_date, term: r.term, note: (r.direction === 'paid' ? 'تضاف على المدفوع' : 'تضاف على المسحوب') + (r.note ? ' — ' + r.note : '') + ' (بدون خزنة)' }));
   }
   rows.sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.k - b.k || a.id - b.id);
-  let run = 0; rows.forEach(r => { run += r.credit - r.payments - r.ret; r.run = run; });
-  const total = { kind: 'الإجمالي', commission: sum(rows, r => r.commission), cash_purchases: sum(rows, r => r.cash_purchases), credit: sum(rows, r => r.credit), payments: sum(rows, r => r.payments), ret: sum(rows, r => r.ret), ship: sum(rows, r => r.ship || 0), bags: 0, run };
+  const useR = ent.deduct_returns !== false; let run = 0; rows.forEach(r => { run += r.credit - r.payments - (useR ? r.ret : 0); r.run = run; });
+  const total = { kind: 'الإجمالي', commission: sum(rows, r => r.commission), cash_purchases: sum(rows, r => r.cash_purchases), credit: sum(rows, r => r.credit), payments: sum(rows, r => r.payments), ret: sum(rows, r => r.ret), useR, ship: sum(rows, r => r.ship || 0), bags: 0, run };
   return { rows, total };
 }
 const stmtCols = isC => (isC ? [['kind', 'النوع', 't'], ['invoice_no', 'رقم الفاتورة', 't'], ['commission', 'العمولة', 'm', 1], ['credit', 'المسحوب', 'm', 1], ['payments', 'الدفعات', 'm', 1], ['ret', 'المرتجع', 'm', 1], ['pm', 'طريقة الدفع', 't'], ['date', 'التاريخ', 't'], ['term', 'الترم', 't'], ['run', 'الصافي بعد المرتجع (تراكمي)', 'm'], ['note', 'ملاحظة', 't']]
@@ -1452,10 +1482,10 @@ async function pageStatement(kind, id) {
     }
     const { rows, total } = stmtRows(isC, ent, { term: gs.term === 'الكل' ? '' : gs.term, ship: gs.ship !== false }), cols = stmtCols(isC), net = total.credit - total.payments;
     const cell = (c, r) => c.t === 'm' ? `<td class="n ${c.k === 'run' ? cls(r[c.k]) : ''}">${fmt(r[c.k])}</td>` : c.k === 'kind' && r.kind !== 'حركة' ? `<td><span class="tag ${r.kind === 'مرتجع' ? 'wa' : r.kind === 'شحن' ? 'in' : 'ok'}">${r.kind}</span></td>` : `<td${c.k === 'note' ? ' style="white-space:normal;min-width:160px"' : ''}>${esc(r[c.k])}</td>`;
-    const nr = net - total.ret, kd = { 'حركة': '', 'مرتجع': 'wa', 'تسوية': 'ok' };
-    const mvs = `<div class="mv"><div class="shero ${nr > 0 ? 'wa' : 'ok'}"><small>الصافي بعد خصم المرتجع</small><b class="${cls(nr)}">${fmt(nr)}</b></div><div class="s4"><div><small>المسحوبات</small><span>${fmt(total.credit)}</span></div><div><small>الدفعات</small><span>${fmt(total.payments)}</span></div><div><small>المرتجع</small><span>${fmt(total.ret)}</span></div><div><small>${isC ? 'العمولة' : 'مشتريات نقدى'}</small><span>${fmt(isC ? total.commission : total.cash_purchases)}</span></div></div>${isC ? `<div class="s4" style="margin-top:8px"><div><small>🚚 الشحن (ضمن المسحوبات)</small><span>${fmt(total.ship)}</span></div></div>` : ''}<div class="shd">الحركات <span class="mut">(${rows.length})</span></div>${rows.map(r => { const a = r.credit ? [r.kind === 'شحن' ? 'شحن' : 'مسحوب', r.credit, 'out'] : r.payments ? ['دفعة', r.payments, 'in'] : r.ret ? ['مرتجع', r.ret, 'in'] : ['', 0, '']; return `<div class="sm ${a[2]}"><div class="sm1"><span class="sd">${esc(r.date || '')}</span>${r.kind === 'حركة' ? (r.invoice_no ? `<span class="sk">فاتورة ${esc(r.invoice_no)}</span>` : '') : `<span class="tag ${kd[r.kind]}">${r.kind}</span>`}${r.term ? `<span class="mut">${esc(r.term)}</span>` : ''}<span class="sa ${a[2]}"><bdi dir="ltr">${a[2] === 'in' ? '−' : '+'}${fmt(a[1])}</bdi></span></div><div class="sm2"><span>${a[0]}${r.credit && r.payments ? ' · دفعة ' + fmt(r.payments) : ''}${r.pm ? ' · ' + esc(r.pm) : ''}${r.commission ? ' · عمولة ' + fmt(r.commission) : ''}</span><span>الرصيد <b class="${cls(r.run)}">${fmt(r.run)}</b></span></div>${r.note ? `<div class="sm3">${esc(r.note)}</div>` : ''}</div>`; }).join('') || '<div class="mut" style="padding:14px;text-align:center">لا يوجد بيانات</div>'}</div>`;
+    const nr = net - (total.useR ? total.ret : 0), kd = { 'حركة': '', 'مرتجع': 'wa', 'تسوية': 'ok' };
+    const mvs = `<div class="mv"><div class="shero ${nr > 0 ? 'wa' : 'ok'}"><small>الصافي بعد خصم المرتجع${total.useR ? '' : ' (المرتجع غير مخصوم)'}</small><b class="${cls(nr)}">${fmt(nr)}</b></div><div class="s4"><div><small>المسحوبات</small><span>${fmt(total.credit)}</span></div><div><small>الدفعات</small><span>${fmt(total.payments)}</span></div><div><small>المرتجع</small><span>${fmt(total.ret)}</span></div><div><small>${isC ? 'العمولة' : 'مشتريات نقدى'}</small><span>${fmt(isC ? total.commission : total.cash_purchases)}</span></div></div>${isC ? `<div class="s4" style="margin-top:8px"><div><small>🚚 الشحن (ضمن المسحوبات)</small><span>${fmt(total.ship)}</span></div></div>` : ''}<div class="shd">الحركات <span class="mut">(${rows.length})</span></div>${rows.map(r => { const a = r.credit ? [r.kind === 'شحن' ? 'شحن' : 'مسحوب', r.credit, 'out'] : r.payments ? ['دفعة', r.payments, 'in'] : r.ret ? ['مرتجع', r.ret, 'in'] : ['', 0, '']; return `<div class="sm ${a[2]}"><div class="sm1"><span class="sd">${esc(r.date || '')}</span>${r.kind === 'حركة' ? (r.invoice_no ? `<span class="sk">فاتورة ${esc(r.invoice_no)}</span>` : '') : `<span class="tag ${kd[r.kind]}">${r.kind}</span>`}${r.term ? `<span class="mut">${esc(r.term)}</span>` : ''}<span class="sa ${a[2]}"><bdi dir="ltr">${a[2] === 'in' ? '−' : '+'}${fmt(a[1])}</bdi></span></div><div class="sm2"><span>${a[0]}${r.credit && r.payments ? ' · دفعة ' + fmt(r.payments) : ''}${r.pm ? ' · ' + esc(r.pm) : ''}${r.commission ? ' · عمولة ' + fmt(r.commission) : ''}</span><span>الرصيد <b class="${cls(r.run)}">${fmt(r.run)}</b></span></div>${r.note ? `<div class="sm3">${esc(r.note)}</div>` : ''}</div>`; }).join('') || '<div class="mut" style="padding:14px;text-align:center">لا يوجد بيانات</div>'}</div>`;
     $('#stbox').innerHTML = mvs + `<div class="dt"><div class="grid g4"><div class="kpi"><small>${isC ? 'عدد الفواتير' : 'عدد الحركات'}</small><b class="num">${rows.filter(r => r.kind === 'حركة').length}</b></div>${isC ? `<div class="kpi"><small>العمولة</small><b class="num">${fmt(total.commission)}</b></div>` : `<div class="kpi"><small>مشتريات نقدى</small><b class="num">${fmt(total.cash_purchases)}</b></div>`}<div class="kpi"><small>المسحوبات (شاملة التسويات)</small><b class="num">${fmt(total.credit)}</b></div><div class="kpi"><small>الدفعات (شاملة التسويات)</small><b class="num">${fmt(total.payments)}</b></div>${isC ? `<div class="kpi" style="cursor:pointer" id="shipCard" title="اضغط لعرض الشحن فقط"><small>🚚 الشحن (ضمن المسحوبات)</small><b class="num">${fmt(total.ship)}</b></div>` : ''}</div><div class="sp"></div>
-     <div class="grid g3"><div class="kpi ${net > 0 ? 'wa' : 'ok'}"><small>الصافى (المسحوبات − الدفعات)</small><b class="num ${cls(net)}">${fmt(net)}</b></div><div class="kpi"><small>المرتجع</small><b class="num">${fmt(total.ret)}</b></div><div class="kpi ${net - total.ret > 0 ? 'wa' : 'ok'}"><small>الصافي بعد خصم المرتجع</small><b class="num ${cls(net - total.ret)}">${fmt(net - total.ret)}</b></div></div><div class="sp"></div>
+     <div class="grid g3"><div class="kpi ${net > 0 ? 'wa' : 'ok'}"><small>الصافى (المسحوبات − الدفعات)</small><b class="num ${cls(net)}">${fmt(net)}</b></div><div class="kpi"><small>المرتجع</small><b class="num">${fmt(total.ret)}</b></div><div class="kpi ${nr > 0 ? 'wa' : 'ok'}"><small>الصافي بعد خصم المرتجع${total.useR ? '' : ' (غير مخصوم)'}</small><b class="num ${cls(nr)}">${fmt(nr)}</b></div></div><div class="sp"></div>
      <div class="tw"><table><thead><tr>${cols.map(c => `<th class="${c.t === 'm' ? 'n' : ''}">${c.l}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => cell(c, r)).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="mut" style="text-align:center;padding:20px">لا يوجد بيانات</td></tr>`}</tbody></table></div></div>`;
     gs.cur = { ent, rows, cols };
   };
@@ -1599,7 +1629,7 @@ async function pageMasters() {
   const gs = gridState.ms = gridState.ms || { tab: 'c', q: '' }; gs.dirty = gs.dirty || { c: {}, p: {} };
   const draw = () => {
     const isC = gs.tab === 'c', dirty = gs.dirty[gs.tab], list = (isC ? S.data.customers : S.data.publishers).map(x => dirty[x.id] ? { ...x, ...dirty[x.id] } : x).filter(x => !gs.q || norm(x.name).includes(norm(gs.q)));
-    $('#msbox').innerHTML = `<div class="tw"><table><thead><tr><th>الاسم</th>${isC ? '<th>النوع</th><th class="n">الحد الائتماني</th>' : ''}<th>يظهر في الأرصدة</th><th></th></tr></thead><tbody>${list.map(x => `<tr data-id="${x.id}" class="${dirty[x.id] ? 'dirty' : ''}"><td><input value="${esc(x.name)}" data-f="name"></td>${isC ? `<td><select data-f="type"><option ${x.type === 'اجل' ? 'selected' : ''}>اجل</option><option ${x.type === 'نقدى' ? 'selected' : ''}>نقدى</option></select></td><td><input class="num" data-f="credit_limit" value="${x.credit_limit == null ? '' : x.credit_limit}" placeholder="—"></td>` : ''}<td><input type="checkbox" data-f="show_in_balances" ${x.show_in_balances ? 'checked' : ''}></td><td><button class="btn gh sm" data-dl>🗑️</button></td></tr>`).join('')}</tbody></table></div>
+    $('#msbox').innerHTML = `<div class="tw"><table><thead><tr><th>الاسم</th>${isC ? '<th>النوع</th><th class="n">الحد الائتماني</th>' : ''}<th>يظهر في الأرصدة</th><th title="إن ألغيت العلامة يُحسب الصافي كأن المرتجع غير موجود">يخصم المرتجع من الصافي</th><th></th></tr></thead><tbody>${list.map(x => `<tr data-id="${x.id}" class="${dirty[x.id] ? 'dirty' : ''}"><td><input value="${esc(x.name)}" data-f="name"></td>${isC ? `<td><select data-f="type"><option ${x.type === 'اجل' ? 'selected' : ''}>اجل</option><option ${x.type === 'نقدى' ? 'selected' : ''}>نقدى</option></select></td><td><input class="num" data-f="credit_limit" value="${x.credit_limit == null ? '' : x.credit_limit}" placeholder="—"></td>` : ''}<td><input type="checkbox" data-f="show_in_balances" ${x.show_in_balances ? 'checked' : ''}></td><td><input type="checkbox" data-f="deduct_returns" ${x.deduct_returns !== false ? 'checked' : ''}></td><td><button class="btn gh sm" data-dl>🗑️</button></td></tr>`).join('')}</tbody></table></div>
       <div class="dirtybar"><span id="dcnt" class="mut"></span><div><button class="btn gh fit" id="mAll" style="margin-inline-end:6px">☑️ إظهار الكل</button><button class="btn gh fit" id="mNone" style="margin-inline-end:6px">⬜ إخفاء الكل</button><button class="btn fit" id="mSave">💾 حفظ كل التعديلات</button></div></div>`;
     const cnt = () => { const n = Object.keys(dirty).length; $('#dcnt').textContent = n ? `تعديلات غير محفوظة: ${n}` : 'لا توجد تعديلات غير محفوظة'; $('#mSave').disabled = !n; };
     const touch = tr => { const rec = {}; $$('[data-f]', tr).forEach(i => rec[i.dataset.f] = i.type === 'checkbox' ? i.checked : i.value); dirty[+tr.dataset.id] = rec; tr.classList.add('dirty'); cnt(); };
@@ -1608,7 +1638,7 @@ async function pageMasters() {
     $('#mAll').onclick = () => setAll(true); $('#mNone').onclick = () => setAll(false); cnt();
     $('#mSave').onclick = async () => {
       const tbl = isC ? 'customers' : 'publishers', ids = Object.keys(dirty); if (!ids.length) return; $('#mSave').disabled = true; let bad = 0, ok = 0;
-      for (const id of ids) { const r = dirty[id], rec = { name: String(r.name).trim(), show_in_balances: !!r.show_in_balances }; if (!rec.name) { bad++; continue; } if (isC) { rec.type = r.type; rec.credit_limit = r.credit_limit === '' || r.credit_limit == null ? null : num(r.credit_limit); }
+      for (const id of ids) { const r = dirty[id], rec = { name: String(r.name).trim(), show_in_balances: !!r.show_in_balances }; if (r.deduct_returns !== undefined) rec.deduct_returns = !!r.deduct_returns; if (!rec.name) { bad++; continue; } if (isC) { rec.type = r.type; rec.credit_limit = r.credit_limit === '' || r.credit_limit == null ? null : num(r.credit_limit); }
         const { error } = await sb.from(tbl).update(rec).eq('id', +id); if (error) { bad++; toast(error.message, 1); } else { delete dirty[id]; ok++; } }
       invalidate(tbl); await load(tbl); draw(); toast(bad ? `حُفظ ${ok} وتعذّر ${bad}` : `تم حفظ ${ok} تعديل ✔`, !!bad);
     };
@@ -2071,6 +2101,7 @@ function makeLocalClient(roleKey) {
           if (table === 'shipping') { p.period = String(p.ship_date).slice(0, 7); p.total = r2(num(p.bags) * num(p.bag_price)); }
           if (table === 'customers') { p.show_in_balances = p.show_in_balances !== false; p.credit_limit = p.credit_limit == null ? null : p.credit_limit; p.type = p.type || 'اجل'; }
           if (table === 'publishers') p.show_in_balances = p.show_in_balances !== false;
+          if (table === 'customers' || table === 'publishers') p.deduct_returns = p.deduct_returns !== false;
           if (table === 'treasury_months') ['cash_box', 'drawer', 'post', 'bank'].forEach(k => { if (p[k] == null) p[k] = 0; });
           if (table === 'treasury_months' && p.opening_override === undefined) p.opening_override = null;
           t.push(p); out.push(p); audit(table, 'INSERT', p);
